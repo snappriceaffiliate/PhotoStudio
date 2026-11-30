@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -46,15 +47,69 @@ class Limits:
     custom_branding: bool = True
 
 
+class TrialSettings(models.Model):
+    """The free trial new studios get, edited in the Django admin. There is only one row."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    days = models.PositiveIntegerField(
+        "trial length (days)",
+        default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+        help_text="For studios that sign up from now on. Existing trials keep their end date; "
+        "change one under Subscriptions.",
+    )
+    max_active_events = models.PositiveIntegerField(
+        default=5,
+        validators=[MinValueValidator(1)],
+        help_text="Applies to every studio on a trial.",
+    )
+    max_photos_per_event = models.PositiveIntegerField(
+        default=5000,
+        validators=[MinValueValidator(1)],
+        help_text="Applies to every studio on a trial.",
+    )
+    max_staff = models.PositiveIntegerField(
+        "people",
+        default=2,
+        validators=[MinValueValidator(1)],
+        help_text="Studio members, including the owner. Applies to every studio on a trial.",
+    )
+    custom_branding = models.BooleanField(
+        "custom theme and logo",
+        default=True,
+        help_text="Lets trial studios see their galleries with their own theme, as clients will.",
+    )
+
+    class Meta:
+        verbose_name = verbose_name_plural = "free trial"
+
+    def __str__(self) -> str:
+        return f"Free trial: {self.days} days"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # a single row
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def current(cls) -> "TrialSettings":
+        return cls.objects.filter(pk=1).first() or cls(
+            pk=1,
+            days=settings.TRIAL_DAYS,
+            max_active_events=settings.TRIAL_MAX_ACTIVE_EVENTS,
+        )
+
+
 def trial_limits() -> Limits:
-    """The trial includes branding so studios can see their galleries as clients will.
-    The number of active events is a setting (TRIAL_MAX_ACTIVE_EVENTS) so it can be raised
-    for testing without a release."""
+    """What a studio on the free trial may use; set in the admin under Billing, Free trial."""
+    t = TrialSettings.current()
     return Limits(
         "Free trial",
-        max_active_events=settings.TRIAL_MAX_ACTIVE_EVENTS,
-        max_photos_per_event=5000,
-        max_staff=2,
+        max_active_events=t.max_active_events,
+        max_photos_per_event=t.max_photos_per_event,
+        max_staff=t.max_staff,
+        custom_branding=t.custom_branding,
     )
 
 
@@ -125,7 +180,7 @@ class Subscription(TenantModel):
         return cls.objects.create(
             studio=studio,
             status=cls.Status.TRIALING,
-            trial_ends_at=timezone.now() + timedelta(days=settings.TRIAL_DAYS),
+            trial_ends_at=timezone.now() + timedelta(days=TrialSettings.current().days),
         )
 
     @property
