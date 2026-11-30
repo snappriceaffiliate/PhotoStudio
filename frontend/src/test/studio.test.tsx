@@ -596,6 +596,7 @@ describe('billing', () => {
       press(await screen.findByRole('button', { name: 'Switch to Starter' }).then((b) => b.textContent!));
       const dialog = await screen.findByRole('dialog', { name: /Switch to Starter on/ });
       expect(dialog.textContent).toContain('You keep the Studio plan until');
+      expect(dialog.textContent).toContain('with a ₹5 payment to confirm your card or UPI ID. It is refunded automatically.');
       const warning = within(dialog).getByRole('note');
       expect(warning.textContent).toContain('More than the Starter plan allows');
       expect(warning.textContent).toContain('the 2 newest staff logins are turned off');
