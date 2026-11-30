@@ -307,7 +307,14 @@ function ChangeDialog({ quote, current, onCancel, onConfirm }: { quote: Quote; c
             </ul>
           </div>
         )}
-        <p className="muted">Razorpay asks you to approve the new monthly amount.</p>
+        {quote.kind !== 'new' && quote.charge_now_inr === 0 ? (
+          <p className="muted">
+            Razorpay asks you to approve the new monthly amount with a ₹5 payment to confirm your card or UPI ID. It is
+            refunded automatically.
+          </p>
+        ) : (
+          <p className="muted">Razorpay asks you to approve the new monthly amount.</p>
+        )}
         <div className="actions">
           <button type="button" onClick={onConfirm}>{quote.charge_now_inr > 0 ? `Pay ${rupees(quote.charge_now_inr)}` : 'Continue to Razorpay'}</button>
           <button type="button" className="secondary" onClick={onCancel}>Not now</button>
