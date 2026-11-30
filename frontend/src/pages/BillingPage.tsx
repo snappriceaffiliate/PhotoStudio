@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormMessage } from '../components/Form';
@@ -82,6 +82,7 @@ export function BillingPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState('');
+  const quoting = useRef(false);
   const [offer, setOffer] = useState<Quote | null>(null);
   const isOwner = user?.role === 'owner';
 
@@ -97,21 +98,28 @@ export function BillingPage() {
 
   /** While a plan is paid for, show what the change costs before Razorpay opens. */
   async function choose(plan: PlanInfo) {
+    if (quoting.current) return; // a second click while the price loads
+    quoting.current = true;
     setError('');
     setSuccess('');
-    setBusy(plan.code);
+    // The price usually arrives at once; show "Opening…" only if it is slow, so the buttons
+    // do not flash grey just before the dialog opens.
+    const slow = window.setTimeout(() => setBusy(plan.code), 400);
     try {
       const quote = await api<Quote>(`/billing/quote?plan=${encodeURIComponent(plan.code)}`);
       // Nothing running to change: go straight to Razorpay unless the plan is too small.
       if (!paying && !quote.over_limits?.length) {
-        setBusy('');
-        return checkout(plan, 'new');
+        window.clearTimeout(slow);
+        quoting.current = false;
+        return await checkout(plan, 'new');
       }
       setOffer(quote);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not work out the price. Try again.');
     } finally {
-      setBusy('');
+      window.clearTimeout(slow);
+      quoting.current = false;
+      setBusy((b) => (b === plan.code ? '' : b));
     }
   }
 
