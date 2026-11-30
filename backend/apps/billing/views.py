@@ -285,6 +285,18 @@ class VerifyView(APIView):
         )
         # Verify against the subscription ID we stored, never the one the browser sent back.
         pending_id = sub.pending_razorpay_subscription_id
+        current_id = sub.razorpay_subscription_id
+        if (
+            not pending_id
+            and current_id
+            and sub.status == Subscription.Status.ACTIVE
+            and razorpay.payment_signature_valid(
+                payment_id, current_id, data.validated_data["razorpay_signature"]
+            )
+        ):
+            # Razorpay's webhook often arrives before the browser does and has already
+            # started the plan: nothing left to do but say so.
+            return Response(entitlements.summary(request.studio_id))
         if (
             not sub.pending_plan_id
             or not pending_id

@@ -375,3 +375,35 @@ class TestDowngradeLimits:
         approve(api)
         with tenancy.bypass_rls():
             assert User.objects.filter(studio=owner, is_active=True).count() == 3
+
+
+def test_the_payment_is_confirmed_even_when_the_webhook_got_there_first(api, owner, fake_razorpay):
+    """Razorpay's webhook can finish the checkout seconds before the browser's own check."""
+    from .test_billing import set_subscription
+
+    set_subscription(
+        owner, status="trialing", plan=None, trial_ends_at=timezone.now() + timedelta(days=5)
+    )
+    api.json("post", "/api/v1/billing/subscribe", {"plan": "starter"})
+    webhook(
+        "subscription.activated",
+        {
+            "id": "sub_new1",
+            "status": "active",
+            "plan_id": "plan_starter",
+            "current_end": 1893456000,
+        },
+    )
+    assert subscription(owner).pending_razorpay_subscription_id is None
+    confirmed = approve(api)
+    assert confirmed.status_code == 200 and confirmed.json()["state"] == "active"
+    forged = api.json(
+        "post",
+        "/api/v1/billing/verify",
+        {
+            "razorpay_payment_id": "pay_x",
+            "razorpay_subscription_id": "sub_new1",
+            "razorpay_signature": "bad",
+        },
+    )
+    assert forged.status_code == 400
