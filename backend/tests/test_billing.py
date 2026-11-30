@@ -90,8 +90,12 @@ class TestTrial:
         api.json("post", f"/api/v1/events/{first.json()['id']}/archive")
         assert api.json("post", "/api/v1/events", {"title": "Two"}).status_code == 201
 
-    def test_the_trial_event_limit_is_a_setting(self, api, owner_on_trial, settings):
-        settings.TRIAL_MAX_ACTIVE_EVENTS = 5
+    def test_the_trial_limits_are_edited_in_the_admin(self, api, owner_on_trial):
+        from apps.billing.models import TrialSettings
+
+        trial = TrialSettings.current()
+        trial.max_active_events = 5
+        trial.save()
         for n in range(5):
             assert api.json("post", "/api/v1/events", {"title": f"E{n}"}).status_code == 201
         sixth = api.json("post", "/api/v1/events", {"title": "Six"})
@@ -373,3 +377,58 @@ def test_events_of_other_studios_do_not_count_toward_my_limit(api, owner_on_tria
     assert api.json("post", "/api/v1/events", {"title": "Mine"}).status_code == 201
     with tenancy.bypass_rls():
         assert Event.objects.count() == 2
+
+
+class TestTrialSettings:
+    def test_new_studios_get_the_trial_length_set_in_the_admin(self, api):
+        from apps.billing.models import TrialSettings
+
+        trial = TrialSettings.current()
+        trial.days = 14
+        trial.save()
+        response = api.json(
+            "post",
+            "/api/v1/auth/signup",
+            {
+                "studio_name": "Fresh",
+                "full_name": "Fresh Owner",
+                "email": "fresh@example.com",
+                "phone": "98765 43210",
+                "pincode": "600028",
+                "password": "a-long-pass-2026",
+                "password_confirm": "a-long-pass-2026",
+            },
+        )
+        assert response.status_code == 201, response.json()
+        with tenancy.bypass_rls():
+            sub = Subscription.objects.get(studio__name="Fresh")
+        assert (sub.trial_ends_at - timezone.now()).days == 13  # 14 days, less a moment
+
+    def test_the_admin_opens_the_single_trial_record(self):
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        from apps.accounts.models import User
+
+        from .conftest import PASSWORD
+
+        user = User.objects.create_superuser(
+            email="admin@platform.test", password=PASSWORD, full_name="Admin"
+        )
+        device = TOTPDevice.objects.create(user=user, name="app", confirmed=True)
+        admin_client = Client()
+        admin_client.post(
+            "/admin/login/?next=/admin/",
+            {
+                "username": user.email,
+                "password": PASSWORD,
+                "otp_token": f"{totp(device.bin_key):06d}",
+            },
+        )
+        listed = admin_client.get("/admin/billing/trialsettings/")
+        assert listed.status_code == 302 and listed.url.endswith(
+            "/admin/billing/trialsettings/1/change/"
+        )
+        page = admin_client.get(listed.url)
+        assert page.status_code == 200 and b"Trial length (days)" in page.content
+        assert admin_client.get("/admin/billing/trialsettings/add/").status_code == 403

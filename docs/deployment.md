@@ -133,8 +133,8 @@ needs a new Razorpay plan; existing subscribers stay on the old one.
 | `CLIENT_EMAIL_SHARING`, `REQUIRE_VERIFIED_EMAIL_TO_SHARE` | `false` until email works, then `true` | Optional (both off: WhatsApp-only sharing, no email check) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | from Razorpay API keys (test or live) | For payments |
 | `RAZORPAY_WEBHOOK_SECRET` | the secret you set on the webhook | For payments |
-| `TRIAL_DAYS` | `30` | Optional |
-| `TRIAL_MAX_ACTIVE_EVENTS` | `1` | Optional: active events allowed during the free trial |
+| `TRIAL_DAYS` | `30` | Optional: starting value only; change the trial in the admin under Billing > Free trial |
+| `TRIAL_MAX_ACTIVE_EVENTS` | `1` | Optional: starting value only, as above |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | from Sentry; `staging` or `production` | Recommended |
 | `DJANGO_HSTS_SECONDS` | `3600` at first, `31536000` once HTTPS is stable | Optional |
 | `NUM_PROXIES` | `1` (proxies in front of the app) | Yes; wrong values break rate limits |
