@@ -145,7 +145,7 @@ export function BillingPage() {
         description: kind === 'new' ? `${plan.name} plan for ${start.studio_name}` : `Change to ${plan.name} for ${start.studio_name}`,
         prefill: start.prefill,
         image: new URL(`${import.meta.env.BASE_URL}icon-192.png`, window.location.origin).href,
-        theme: { color: '#3b2f8f' },
+        theme: { color: '#0e0a08' },
         handler: async (response: RazorpayResponse) => {
           try {
             await api('/billing/verify', { method: 'POST', body: response });
