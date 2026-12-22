@@ -1,0 +1,6 @@
+{% extends "errors/base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block code %}500{% endblock %}
+{% block heading %}Something went wrong{% endblock %}
+{% block text %}<p>PickSnap ran into a problem on our side. Try again in a moment; anything you already saved is safe.</p>{% endblock %}
+{% block actions %}<a class="button" href="">Try again</a><a class="button secondary" href="/">Go to the home page</a>{% endblock %}

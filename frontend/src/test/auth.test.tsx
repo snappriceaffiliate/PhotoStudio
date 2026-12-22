@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /** Sign-in, sign-up, password links, email confirmation, the studio top bar and its banners. */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { AppErrorBoundary } from '../components/StatusScreens';
 import { billing, callsTo, mockApi, owner, press, renderApp, reply, session, staff, typeInto, installBrowserMocks } from './harness';
 
 installBrowserMocks();
@@ -330,10 +331,28 @@ describe('the studio top bar', () => {
 });
 
 describe('unknown addresses', () => {
-  it('show a way back to the events', async () => {
-    mockApi(session().routes);
+  it('show a signed-in studio the way back to its events', async () => {
+    mockApi({ ...session(owner).routes, ...events });
     renderApp('/nowhere');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Go to your events' }));
+  });
+
+  it('send visitors who are not signed in to the home page, and clients back to the gallery', async () => {
+    mockApi({ 'GET /api/v1/auth/me': () => reply(401, { detail: 'Not signed in.' }) });
+    renderApp('/nowhere');
+    expect(await screen.findByRole('link', { name: 'Go to the home page' })).toBeTruthy();
+  });
+});
+
+describe('a screen that crashes', () => {
+  it('shows a way out instead of a blank page', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    function Broken(): never { throw new Error('boom'); }
+    render(<AppErrorBoundary><Broken /></AppErrorBoundary>);
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe('/');
+    quiet.mockRestore();
   });
 });

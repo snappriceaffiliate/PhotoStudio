@@ -458,3 +458,29 @@ def test_branded_email_escapes_names_and_matches_the_text_version():
     assert "abc&lt;def" in body.html
     assert 'href="https://picksnap.in/gallery/login?u=x&amp;y=1"' in body.html
     assert "/static/email/picksnap-logo-on-dark.png" in body.html
+
+
+def test_unknown_server_addresses_get_the_branded_404_page(client):
+    response = client.get("/api/no-such-thing")
+    assert response.status_code == 404
+    page = response.content.decode()
+    assert "<h1>Page not found</h1>" in page
+    assert "pick<em>snap</em>" in page and "contact@picksnap.in" in page
+
+
+@pytest.mark.parametrize(
+    ("template", "heading"),
+    [
+        ("500.html", "Something went wrong"),
+        ("403.html", "You don't have access to this page"),
+        ("403_csrf.html", "This page expired"),
+        ("400.html", "That request didn't work"),
+    ],
+)
+def test_server_error_pages_render_on_their_own(template, heading):
+    # Django renders these with no request or context, so they must stand alone.
+    from django.template.loader import render_to_string
+
+    page = render_to_string(template)
+    assert f"<h1>{heading}</h1>" in page
+    assert "javascript:" not in page  # blocked by the Content-Security-Policy

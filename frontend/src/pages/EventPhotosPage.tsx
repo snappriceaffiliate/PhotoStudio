@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { FormMessage } from '../components/Form';
+import { NotFoundPanel } from '../components/StatusScreens';
 import { useCloseOnBack } from '../components/useCloseOnBack';
 
 /** One photo on this page, from either the photo list or the client's selection. */
@@ -92,11 +93,12 @@ export function EventPhotosPage() {
   useCloseOnBack(open !== null, () => setOpen(null));
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    api<{ title: string }>(`/events/${eventId}`).then((e) => setTitle(e.title)).catch(() => setError('This event could not be found.'));
+    api<{ title: string }>(`/events/${eventId}`).then((e) => setTitle(e.title)).catch(() => setMissing(true));
     api<Album[]>(`/events/${eventId}/albums`).then(setAlbums).catch(() => undefined);
   }, [eventId]);
 
@@ -188,6 +190,10 @@ export function EventPhotosPage() {
   // Show who chose each photo when family helped, i.e. when more than one person chose.
   const choosers = new Set(shown.map((t) => t.by).filter(Boolean));
   const allPicked = shown.length > 0 && shown.every((t) => picked.has(t.id));
+
+  if (missing) {
+    return <NotFoundPanel title="Event not found" message="This event could not be found." to="/events" label="Back to events" />;
+  }
 
   return (
     <>

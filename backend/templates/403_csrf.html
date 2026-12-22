@@ -1,0 +1,6 @@
+{% extends "errors/base.html" %}
+{% block title %}Page expired{% endblock %}
+{% block code %}403{% endblock %}
+{% block heading %}This page expired{% endblock %}
+{% block text %}<p>For your security, the form was open too long or cookies are blocked. Reload the page and try again.</p>{% endblock %}
+{% block actions %}<a class="button" href="">Reload the page</a><a class="button secondary" href="/">Go to the home page</a>{% endblock %}

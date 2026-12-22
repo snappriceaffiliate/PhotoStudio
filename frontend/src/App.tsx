@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router';
-import { AuthLayout, GuestOnly, Loading, StudioLayout } from './components/Layouts';
+import { Navigate, Route, Routes } from 'react-router';
+import { GuestOnly, Loading, StudioLayout } from './components/Layouts';
+import { NotFoundPage } from './components/StatusScreens';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/AuthPages';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
 import { BillingPage } from './pages/BillingPage';
@@ -47,14 +48,7 @@ export default function App() {
       {SpikePage && (
         <Route path="/dev/spikes" element={<Suspense fallback={<Loading />}><SpikePage /></Suspense>} />
       )}
-      <Route
-        path="*"
-        element={
-          <AuthLayout title="Page not found">
-            <Link className="button" to="/events">Go to your events</Link>
-          </AuthLayout>
-        }
-      />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
