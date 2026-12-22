@@ -50,6 +50,24 @@ export function Loading() {
   return <div className="loading" aria-busy="true">Loading…</div>;
 }
 
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
+
+const NAV_ICONS = {
+  events: <><rect x="4" y="5" width="16" height="14" rx="3" /><circle cx="9.5" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3 3 2-2 4.5 4.5" /></>,
+  staff: <><circle cx="9" cy="9" r="3" /><circle cx="16.5" cy="10" r="2.5" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M14.5 15.2A4.5 4.5 0 0 1 21 19" /></>,
+  billing: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="M3.5 10h17M7 14.5h3" /></>,
+  settings: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+};
+
+/** Menu icon: shown only in the phone tab bar at the bottom of the screen. */
+function NavIcon({ name }: { name: keyof typeof NAV_ICONS }) {
+  return (
+    <svg className="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg>
+  );
+}
+
 /** Studio screens: requires a logged-in studio member. */
 export function StudioLayout() {
   const { user, loading, logout } = useAuth();
@@ -88,15 +106,16 @@ export function StudioLayout() {
             <span className="studio-title">{user.studio.name}</span>
           </Link>
           <nav aria-label="Main">
-            <NavLink to="/events">Events</NavLink>
-            {user.role === 'owner' && <NavLink to="/staff">Staff</NavLink>}
-            <NavLink to="/billing">Billing</NavLink>
-            <NavLink to="/settings">Settings</NavLink>
+            <NavLink to="/events"><NavIcon name="events" />Events</NavLink>
+            {user.role === 'owner' && <NavLink to="/staff"><NavIcon name="staff" />Staff</NavLink>}
+            <NavLink to="/billing"><NavIcon name="billing" />Billing</NavLink>
+            <NavLink to="/settings"><NavIcon name="settings" />Settings</NavLink>
           </nav>
           <div className="account">
+            <span className="avatar small" aria-hidden="true">{initialsOf(user.full_name)}</span>
             <span className="account-name">{user.full_name}</span>
             <button
-              className="link"
+              className="logout-button"
               onClick={async () => {
                 await logout();
                 navigate('/login');

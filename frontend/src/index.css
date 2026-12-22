@@ -155,19 +155,46 @@ button.wide { width: 100%; margin-top: 8px; }
 .loading { padding: 64px 16px; text-align: center; color: var(--muted); }
 
 /* ---------- Studio shell ---------- */
-.topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.topbar-inner { max-width: 1160px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-/* The studio's name is who you are, not a menu item: two-line label set apart by dividers. */
-.studio-name { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; max-width: 240px; padding: 2px 20px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); color: var(--ink); text-decoration: none; line-height: 1.15; }
-.studio-kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.studio-title { font-family: var(--font-display); font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1160px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; }
+/* The studio's name is who you are, not a menu item: two-line label set apart by a divider. */
+.studio-name { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; max-width: 240px; padding: 2px 18px 2px 18px; border-left: 1px solid var(--line); color: var(--ink); text-decoration: none; line-height: 1.15; }
+.studio-kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brown); }
+.studio-title { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-name:hover .studio-title { text-decoration: underline; text-underline-offset: 3px; }
-.topbar nav { display: flex; gap: 4px; flex: 1; }
-.topbar nav a { color: var(--muted); text-decoration: none; padding: 8px 14px; border-radius: 999px; font-weight: 550; }
-.topbar nav a:hover { color: var(--ink); background: var(--paper); }
-.topbar nav a.active { color: var(--primary); background: var(--primary-soft); }
-.account { display: flex; gap: 12px; align-items: center; font-size: 14px; }
-.account-name { color: var(--muted); }
+.topbar nav { display: flex; gap: 2px; flex: 1; padding: 4px; }
+.topbar nav a { display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; padding: 8px 16px; border-radius: 999px; font-weight: 500; font-size: 15px;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease); }
+.topbar nav a:hover { color: var(--ink); background: var(--primary-soft); }
+.topbar nav a.active { color: #fff; background: var(--ink); }
+.nav-icon { display: none; }
+.account { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.account-name { color: var(--muted); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar.small { width: 34px; height: 34px; font-size: 13px; }
+.logout-button { min-height: 36px; padding: 6px 14px; font-size: 14px; background: transparent; color: var(--ink); border: 1px solid var(--line-strong); }
+.logout-button:hover { background: var(--primary-soft); }
+
+/* Phones: one slim row at the top, and the menu as a tab bar at the bottom within thumb reach. */
+@media (max-width: 700px) {
+  /* A blur on the top bar would pin the fixed tab bar inside it, so phones get a solid bar. */
+  .topbar { backdrop-filter: none; background: var(--paper); }
+  .topbar-inner { padding: 8px 12px 8px 14px; gap: 12px; }
+  .studio-name { flex: 1; max-width: none; padding: 0 0 0 12px; }
+  .studio-title { font-size: 16px; }
+  .account { gap: 8px; }
+  .account .avatar, .account-name { display: none; }
+  .topbar nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px rgba(14, 10, 8, 0.06);
+  }
+  .topbar nav a { flex: 1; flex-direction: column; gap: 2px; min-height: 54px; padding: 6px 4px; border-radius: 14px; font-size: 12px; justify-content: center; }
+  .topbar nav a.active { color: var(--ink); background: var(--primary-soft); }
+  .topbar nav a.active .nav-icon { color: var(--brown); }
+  .nav-icon { display: block; }
+  .app .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .app .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
 .banner { background: var(--warn-soft); padding: 10px 16px; text-align: center; font-size: 14px; }
 .banner.bad { background: var(--bad-soft); color: var(--bad); }
 .banner.good { background: var(--good-soft); color: var(--good); border-radius: var(--r); margin: 0 8px 12px; }
@@ -437,11 +464,9 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
   .two-col { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .account-name { display: none; }
   .viewer-nav { display: none; }
   h1 { font-size: 26px; }
   .page, main { padding: 24px 16px 64px; }
-  .studio-name { display: none; }
 }
 
 /* ---------------------------------------------------------------- studio branding */
