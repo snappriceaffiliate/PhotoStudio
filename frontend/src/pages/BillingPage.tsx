@@ -204,7 +204,8 @@ export function BillingPage() {
       <div className="page-header"><h1>Billing</h1></div>
       <FormMessage error={error} success={success} />
 
-      <section className={`panel billing-status state-${info.state}`}>
+      <section className={`billing-status state-${info.state}`}>
+        <p className="eyebrow on-dark">Your plan</p>
         <h2>{headline[info.state]}</h2>
         {info.state !== 'active' && info.state !== 'trial' && <p>{info.message}</p>}
         {scheduled && <p>Switching to the {scheduled.name} plan on {day(info.until)}.</p>}
@@ -214,9 +215,11 @@ export function BillingPage() {
           </ul>
         )}
         <dl className="usage">
-          <div><dt>Active events</dt><dd>{info.usage.active_events} / {limit(info.limits.max_active_events)}</dd></div>
+          <div><dt>Active events</dt><dd>{info.usage.active_events} / {limit(info.limits.max_active_events)}</dd>
+            <UsageBar used={info.usage.active_events} max={info.limits.max_active_events} /></div>
           <div><dt>Photos per event</dt><dd>up to {limit(info.limits.max_photos_per_event)}</dd></div>
-          <div><dt>People</dt><dd>{info.usage.staff} / {limit(info.limits.max_staff)}</dd></div>
+          <div><dt>People</dt><dd>{info.usage.staff} / {limit(info.limits.max_staff)}</dd>
+            <UsageBar used={info.usage.staff} max={info.limits.max_staff} /></div>
         </dl>
         {isOwner && info.status === 'active' && !info.cancel_at_period_end && (
           <button className="link danger" onClick={cancel} disabled={busy === 'cancel'}>Cancel plan</button>
@@ -228,24 +231,24 @@ export function BillingPage() {
       )}
       {!isOwner && <p className="muted">Only the studio owner can change the plan.</p>}
 
-      <ul className="plans">
+      <ul className="plan-grid billing-plans">
         {info.plans.map((p) => {
           const current = info.plan_code === p.code && info.state !== 'lapsed';
           const keepable = current && paying && (info.cancel_at_period_end || info.state === 'ending' || scheduled !== null);
           return (
-            <li key={p.code} className={current ? 'plan current' : 'plan'}>
+            <li key={p.code} className={current ? 'plan-tile best' : 'plan-tile'}>
+              {current && <span className="plan-badge">Current plan</span>}
+              {scheduled?.code === p.code && <span className="plan-badge">From {day(info.until)}</span>}
               <h3>{p.name}</h3>
-              <p className="price">{rupees(p.price_inr)}<span> / month</span></p>
-              <ul>
+              <p className="plan-price"><span>{rupees(p.price_inr)}</span> / month</p>
+              <ul className="plan-features">
                 <li>{p.max_active_events === null ? 'Unlimited active events' : `${p.max_active_events} active events`}</li>
                 <li>Up to {p.max_photos_per_event.toLocaleString('en-IN')} photos per event</li>
                 <li>{p.max_staff} {p.max_staff === 1 ? 'person' : 'people'}</li>
                 {p.custom_theme && <li>Your own theme and logo in client galleries</li>}
               </ul>
-              {current && <span className="status status-shared">Current plan</span>}
-              {scheduled?.code === p.code && <span className="status status-shared">From {day(info.until)}</span>}
               {(!current || keepable) && scheduled?.code !== p.code && isOwner && (
-                <button onClick={() => choose(p)} disabled={!p.available || busy !== ''}>
+                <button className={current ? 'light wide-button' : 'wide-button'} onClick={() => choose(p)} disabled={!p.available || busy !== ''}>
                   {busy === p.code ? 'Opening…' : label(p)}
                 </button>
               )}
@@ -253,8 +256,8 @@ export function BillingPage() {
           );
         })}
       </ul>
-      <p className="muted">Payments are handled by Razorpay; card details never reach this app.</p>
-      <p className="muted">
+      <p className="muted billing-note">Payments are handled by Razorpay; card details never reach this app.</p>
+      <p className="muted billing-note">
         Questions about a payment or your plan? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       {offer && (currentPlan || offer.kind === 'new') && (
@@ -329,5 +332,16 @@ function ChangeDialog({ quote, current, onCancel, onConfirm }: { quote: Quote; c
         </div>
       </div>
     </div>
+  );
+}
+
+/** How much of a plan limit is used; nothing for unlimited. */
+function UsageBar({ used, max }: { used: number; max: number | null }) {
+  if (max === null || max <= 0) return null;
+  const share = Math.min(1, used / max);
+  return (
+    <span className={share >= 1 ? 'usage-bar full' : 'usage-bar'} aria-hidden="true">
+      <span style={{ width: `${Math.max(share * 100, used > 0 ? 6 : 0)}%` }} />
+    </span>
   );
 }

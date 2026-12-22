@@ -264,8 +264,51 @@ th { font-size: 12px; color: var(--muted); font-weight: 650; text-transform: upp
 .downloads .button { min-width: 220px; }
 
 /* Billing */
-.billing-status h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
-.billing-status.state-lapsed, .billing-status.state-payment_due { border-color: var(--bad); }
+.billing-status { position: relative; margin-bottom: 24px; padding: 30px 30px 26px; border-radius: 26px; background: var(--ink); color: #fff; }
+.billing-status .eyebrow { margin-bottom: 10px; }
+.billing-status h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; }
+.billing-status > p { margin: 0 0 8px; color: rgba(255, 255, 255, 0.78); }
+.billing-status.state-lapsed, .billing-status.state-payment_due { box-shadow: inset 0 0 0 2px #e0806e; }
+.billing-status.state-lapsed .eyebrow, .billing-status.state-payment_due .eyebrow { color: #f0a493; }
+.billing-status .usage { margin: 22px 0 6px; }
+.billing-status .usage div { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 14px 16px; }
+.billing-status .usage dt { color: rgba(255, 255, 255, 0.6); }
+.billing-status .usage dd { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.usage-bar { display: block; height: 4px; margin-top: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.usage-bar span { display: block; height: 100%; border-radius: inherit; background: #c9a88f; }
+.usage-bar.full span { background: #f0a493; }
+.billing-status button.link { color: rgba(255, 255, 255, 0.75); margin-top: 8px; }
+.billing-status button.link.danger:hover { color: #f0a493; }
+.billing-status .over-limits { color: var(--ink); }
+.billing-plans { margin: 20px 0 24px; }
+.billing-plans .plan-tile { padding: 30px 26px 26px; }
+.billing-plans .plan-price span { font-size: 40px; }
+.billing-plans .plan-tile.best .plan-badge { background: #c9a88f; color: var(--ink); }
+.billing-note { font-size: 14px; margin: 0 0 6px; }
+
+/* Staff: one row per person. */
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.person { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto 110px; gap: 14px; align-items: center; padding: 12px 4px;
+  border-top: 1px solid var(--line); }
+.person:first-child { border-top: 0; }
+.person.off { opacity: 0.6; }
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--taupe-soft); color: var(--brown);
+  font-weight: 600; font-size: 15px; }
+.person-text { display: grid; min-width: 0; }
+.person-text strong { font-weight: 600; }
+.person-text span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.role-pill.owner { background: var(--ink); color: #fff; border-color: var(--ink); }
+.status.state-active { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.status.state-invited { color: var(--brown); background: var(--taupe-soft); border-color: transparent; }
+.person-action { text-align: right; }
+@media (max-width: 640px) {
+  .person { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 8px; }
+  .person .role-pill { grid-column: 2; justify-self: start; }
+  .person .status { grid-column: 3; grid-row: 2; }
+  .person-action { grid-column: 2 / -1; text-align: left; }
+  .person-action:empty { display: none; }
+}
 .usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
 .usage div, .stats div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--paper); }
 .usage dt, .stats dt { font-size: 12px; color: var(--muted); }
@@ -546,8 +589,8 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
 .eyebrow.center { display: flex; justify-content: center; }
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--ink); }
 .skip-link:focus { top: 12px; }
-.button.light { background: #fff; color: var(--ink); }
-.button.light:hover { background: var(--taupe-soft); }
+button.light, .button.light { background: #fff; color: var(--ink); }
+button.light:hover, .button.light:hover { background: var(--taupe-soft); }
 .button.ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.35); }
 .button.ghost:hover { background: rgba(255, 255, 255, 0.1); border-color: #fff; }
 .button.big { min-height: 54px; padding: 14px 28px; font-size: 16px; }
@@ -620,7 +663,7 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
 .plan-tile h3 { font-size: 20px; font-weight: 600; margin: 0 0 14px; }
 .plan-price { margin: 0 0 24px; color: var(--muted); font-size: 15px; }
 .plan-price span { font-size: 46px; font-weight: 500; letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.plan-features { list-style: none; margin: 0 0 30px; padding: 22px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; flex: 1; }
+.plan-features { list-style: none; margin: 0 0 30px; padding: 22px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; flex: 1; align-content: start; }
 .plan-features li { position: relative; padding-left: 28px; font-size: 15px; }
 .plan-features li::before { content: ''; position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 50%;
   background: var(--taupe-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.6 2.5L13 6.5' fill='none' stroke='%236b4f3c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat; }
@@ -679,4 +722,11 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
   .hero-main { right: 22%; }
   .feature-list { grid-template-columns: 1fr; }
   .footer-row nav { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .billing-status { padding: 24px 18px 20px; }
+  .billing-status .usage { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .billing-status .usage div { padding: 10px 10px 12px; border-radius: 12px; }
+  .billing-status .usage dt { font-size: 11px; }
+  .billing-status .usage dd { font-size: 16px; }
 }

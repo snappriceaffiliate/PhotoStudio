@@ -6,6 +6,7 @@ import { Field, FormMessage, useSubmit } from '../components/Form';
 import { PhotosIcon } from '../components/Brand';
 import { STATUS_LABELS } from './EventPage';
 import { deleteEventAfterConfirm } from './eventActions';
+import { SettingsSection } from '../components/SettingsSection';
 
 interface EventItem {
   id: string;
@@ -180,6 +181,9 @@ export function EventsPage() {
   );
 }
 
+const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
+
 export function StaffPage() {
   const { user } = useAuth();
   const { items, error, reload } = useList<StaffMember>('/staff');
@@ -218,9 +222,9 @@ export function StaffPage() {
       <div className="page-header">
         <h1>Staff</h1>
       </div>
-      <form className="panel" onSubmit={invite.onSubmit} noValidate>
-        <h2>Add a staff member</h2>
-        <p className="muted">They get an email with a link to choose a password. Staff can manage events but not billing or staff.</p>
+      <SettingsSection split icon="invite" title="Add a staff member"
+        description="They get an email with a link to choose a password. Staff can manage events but not billing or staff.">
+      <form onSubmit={invite.onSubmit} noValidate>
         <FormMessage error={invite.error} success={notice} />
         <div className="row">
           <Field label="Name" name="full_name" required errors={invite.fields}
@@ -232,34 +236,40 @@ export function StaffPage() {
           <button type="submit" disabled={invite.busy}>{invite.busy ? 'Sending…' : 'Send invitation'}</button>
         </div>
       </form>
+      </SettingsSection>
 
       <FormMessage error={error || turnOnError} />
       {items && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
-            </thead>
-            <tbody>
-              {items.map((m) => (
-                <tr key={m.id}>
-                  <td>{m.full_name}</td>
-                  <td>{m.email}</td>
-                  <td>{m.role === 'owner' ? 'Owner' : 'Staff'}</td>
-                  <td>{!m.is_active ? 'Removed' : m.has_password ? 'Active' : 'Invited'}</td>
-                  <td>
+        <SettingsSection icon="team" title="Your team"
+          description={(() => {
+            const active = items.filter((m) => m.is_active).length;
+            return `${active} ${active === 1 ? 'person has' : 'people have'} access to your studio. Your plan sets how many can.`;
+          })()}>
+          <ul className="people">
+            {items.map((m) => {
+              const state = !m.is_active ? 'Removed' : m.has_password ? 'Active' : 'Invited';
+              return (
+                <li key={m.id} className={m.is_active ? 'person' : 'person off'}>
+                  <span className="avatar" aria-hidden="true">{initials(m.full_name)}</span>
+                  <div className="person-text">
+                    <strong>{m.full_name}</strong>
+                    <span className="muted">{m.email}</span>
+                  </div>
+                  <span className={m.role === 'owner' ? 'role-pill owner' : 'role-pill'}>{m.role === 'owner' ? 'Owner' : 'Staff'}</span>
+                  <span className={`status state-${state.toLowerCase()}`}>{state}</span>
+                  <span className="person-action">
                     {m.role === 'staff' && m.is_active && (
                       <button className="link danger" onClick={() => remove(m)}>Remove</button>
                     )}
                     {m.role === 'staff' && !m.is_active && (
                       <button className="link" onClick={() => turnOn(m)}>Turn back on</button>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </SettingsSection>
       )}
     </>
   );
