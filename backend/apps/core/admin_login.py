@@ -12,6 +12,13 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 
 
 class OneStepOTPAdminAuthenticationForm(OTPAdminAuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["otp_token"].label = "Authenticator app code"
+        self.fields["otp_token"].widget.attrs.update(
+            {"autocomplete": "one-time-code", "inputmode": "numeric"}
+        )
+
     def _chosen_device(self, user):
         device = super()._chosen_device(user)
         if device is None:

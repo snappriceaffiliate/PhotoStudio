@@ -1,0 +1,233 @@
+/*
+ * PickSnap look for the Django admin. Django's admin reads its colours from these CSS
+ * variables, so this file only sets the palette, the font and a few shapes.
+ * Light: paper background, near-black buttons. Dark: near-black background, warm text.
+ */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('dm-sans-latin-opsz-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('dm-sans-latin-opsz-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+html[data-theme="light"],
+:root {
+  --ps-ink: #0e0a08;
+  --ps-brown: #6b4f3c;
+  --ps-taupe: #a3806a;
+  --ps-taupe-soft: #f1e9e2;
+  --ps-paper: #f7f4f0;
+  --ps-light-brown: #c9a88f;
+
+  --primary: #0e0a08;
+  --secondary: #2a211b;
+  --accent: #c9a88f;
+  --primary-fg: #ffffff;
+
+  --body-fg: #0e0a08;
+  --body-bg: #f7f4f0;
+  --body-quiet-color: #5f5249;
+  --body-medium-color: #3a2e26;
+  --body-loud-color: #0e0a08;
+
+  --header-color: #e9e0d8;
+  --header-branding-color: #ffffff;
+  --header-bg: #0e0a08;
+  --header-link-color: #ffffff;
+
+  --breadcrumbs-fg: #5f5249;
+  --breadcrumbs-link-fg: #6b4f3c;
+  --breadcrumbs-bg: #efe8e0;
+
+  --link-fg: #6b4f3c;
+  --link-hover-color: #0e0a08;
+  --link-selected-fg: #0e0a08;
+
+  --hairline-color: #e7dfd6;
+  --border-color: #d9cdc1;
+
+  --message-success-bg: #e6f2e8;
+  --message-warning-bg: #fff5dd;
+  --message-error-bg: #fbe9e5;
+
+  --darkened-bg: #efe8e0;
+  --selected-bg: #f1e9e2;
+  --selected-row: #f6efe7;
+
+  --button-fg: #ffffff;
+  --button-bg: #0e0a08;
+  --button-hover-bg: #2a211b;
+  --default-button-bg: #6b4f3c;
+  --default-button-hover-bg: #573f30;
+  --close-button-bg: #8a7a6e;
+  --close-button-hover-bg: #5f5249;
+  --delete-button-bg: #b4372a;
+  --delete-button-hover-bg: #8f2a20;
+
+  --object-tools-fg: #ffffff;
+  --object-tools-bg: #6b4f3c;
+  --object-tools-hover-bg: #0e0a08;
+
+  --font-family-primary: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #c9a88f;
+    --secondary: #2a211b;
+    --accent: #c9a88f;
+    --primary-fg: #0e0a08;
+    --body-fg: #efe8e0;
+    --body-bg: #141010;
+    --body-quiet-color: #b3a499;
+    --body-medium-color: #d9cdc1;
+    --body-loud-color: #ffffff;
+    --header-bg: #0e0a08;
+    --breadcrumbs-fg: #b3a499;
+    --breadcrumbs-link-fg: #c9a88f;
+    --breadcrumbs-bg: #1f1915;
+    --link-fg: #c9a88f;
+    --link-hover-color: #ffffff;
+    --link-selected-fg: #ffffff;
+    --hairline-color: #2e2621;
+    --border-color: #4a3d33;
+    --darkened-bg: #1f1915;
+    --selected-bg: #2e2621;
+    --selected-row: #2a211b;
+    --button-fg: #0e0a08;
+    --button-bg: #c9a88f;
+    --button-hover-bg: #e0c6b1;
+    --default-button-bg: #a3806a;
+    --default-button-hover-bg: #c9a88f;
+    --object-tools-fg: #0e0a08;
+    --object-tools-bg: #c9a88f;
+    --object-tools-hover-bg: #ffffff;
+    --message-success-bg: #1f3325;
+    --message-warning-bg: #3a2f17;
+    --message-error-bg: #3b1e19;
+    color-scheme: dark;
+  }
+}
+
+html[data-theme="dark"] {
+  --primary: #c9a88f;
+  --secondary: #2a211b;
+  --accent: #c9a88f;
+  --primary-fg: #0e0a08;
+  --body-fg: #efe8e0;
+  --body-bg: #141010;
+  --body-quiet-color: #b3a499;
+  --body-medium-color: #d9cdc1;
+  --body-loud-color: #ffffff;
+  --header-bg: #0e0a08;
+  --breadcrumbs-fg: #b3a499;
+  --breadcrumbs-link-fg: #c9a88f;
+  --breadcrumbs-bg: #1f1915;
+  --link-fg: #c9a88f;
+  --link-hover-color: #ffffff;
+  --link-selected-fg: #ffffff;
+  --hairline-color: #2e2621;
+  --border-color: #4a3d33;
+  --darkened-bg: #1f1915;
+  --selected-bg: #2e2621;
+  --selected-row: #2a211b;
+  --button-fg: #0e0a08;
+  --button-bg: #c9a88f;
+  --button-hover-bg: #e0c6b1;
+  --default-button-bg: #a3806a;
+  --default-button-hover-bg: #c9a88f;
+  --object-tools-fg: #0e0a08;
+  --object-tools-bg: #c9a88f;
+  --object-tools-hover-bg: #ffffff;
+  --message-success-bg: #1f3325;
+  --message-warning-bg: #3a2f17;
+  --message-error-bg: #3b1e19;
+  color-scheme: dark;
+}
+
+/* ---------- Header and brand ---------- */
+#header { padding: 14px 32px; align-items: center; }
+#site-name { margin: 0; }
+.ps-brand { display: inline-flex; align-items: center; gap: 10px; color: #ffffff !important; text-decoration: none !important; }
+.ps-mark { flex: none; color: #ffffff; }
+.ps-word { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; }
+.ps-word em { font-style: italic; font-weight: 400; color: #c9a88f; }
+.ps-label { margin-left: 4px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #c9a88f; border: 1px solid rgba(201, 168, 143, 0.45); }
+#user-tools { font-size: 12px; letter-spacing: 0.04em; }
+#user-tools a { border-bottom: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.35); }
+#logout-form button { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.35); }
+
+/* ---------- Page ---------- */
+div.breadcrumbs { padding: 12px 32px; font-size: 13px; }
+div.breadcrumbs a { font-weight: 600; }
+#content { padding: 28px 32px; }
+#content h1 { font-size: 32px; font-weight: 500; letter-spacing: -0.035em; color: var(--body-loud-color); margin-bottom: 20px; }
+#content h2 { letter-spacing: -0.01em; }
+
+/* Module boxes (the app lists on the home page, fieldsets, side panels) become rounded cards. */
+.module { border-radius: 18px; overflow: hidden; border: 1px solid var(--hairline-color); background: var(--body-bg); }
+.module h2, .module caption, .inline-group h2 { background: var(--ps-ink, #0e0a08); color: #ffffff; font-size: 12px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; padding: 12px 16px; }
+.module h2 a, .module caption a { color: #ffffff; }
+html[data-theme="dark"] .module h2, html[data-theme="dark"] .module caption { background: #2a211b; }
+#content-main .module table { width: 100%; }
+.dashboard .module table th, .dashboard .module table td { padding: 12px 16px; }
+#recent-actions-module { border-radius: 18px; background: var(--body-bg); }
+#recent-actions-module h2 { background: var(--ps-ink, #0e0a08); color: #ffffff; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 12px 16px; margin: 0; }
+#recent-actions-module h3 { padding: 0 16px; }
+#recent-actions-module p, #recent-actions-module ul { padding: 0 16px 8px; }
+
+/* Buttons: pills, like the app. */
+.button, input[type=submit], input[type=button], .submit-row input, a.button, button.button {
+  border-radius: 999px; padding: 10px 18px; font-weight: 500; font-family: var(--font-family-primary);
+}
+.submit-row { border-radius: 16px; padding: 14px 16px; }
+.submit-row a.deletelink, .submit-row a.closelink { border-radius: 999px; }
+.object-tools a:link, .object-tools a:visited { border-radius: 999px; padding: 6px 14px; letter-spacing: 0.04em; }
+.object-tools a.addlink, .object-tools a.viewsitelink { padding-right: 30px; background-position: right 10px center; }
+
+/* Form fields. */
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number], input[type=tel],
+textarea, select, .vTextField { border-radius: 10px; padding: 8px 10px; border-color: var(--border-color); }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--ps-taupe, #a3806a); outline-offset: 1px; border-color: transparent; }
+fieldset.module { margin-bottom: 20px; }
+
+/* Lists. */
+#changelist .actions { border-radius: 14px; padding: 10px 14px; }
+#changelist-filter { border-radius: 18px; overflow: hidden; }
+#changelist-filter h2 { background: var(--ps-ink, #0e0a08); color: #ffffff; }
+#toolbar { border-radius: 14px; padding: 10px 14px; }
+.paginator { border-top: 0; }
+ul.messagelist li { border-radius: 14px; margin: 0 0 10px; }
+
+/* Sidebar navigation. */
+#nav-sidebar { border-right-color: var(--hairline-color); }
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: #c9a88f; }
+#nav-sidebar .current-model { background: var(--selected-row); }
+#nav-sidebar .current-model th a { color: var(--body-loud-color); font-weight: 600; }
+
+/* ---------- Sign-in page ---------- */
+.login { background: var(--ps-paper, #f7f4f0); }
+html[data-theme="dark"] .login { background: #141010; }
+html[data-theme="dark"] .login #container { background: #1f1915; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] .login #container, html:not([data-theme]) .login #container { background: #1f1915; }
+}
+.login #container { background: #ffffff; margin-top: 10vh; border-radius: 24px; overflow: hidden; border: 1px solid var(--hairline-color);
+  box-shadow: 0 30px 60px rgba(14, 10, 8, 0.12); max-width: 400px; }
+.login #header { justify-content: center; padding: 22px 28px; }
+.login #content { padding: 24px 28px 28px; }
+.login .submit-row { padding: 12px 0 0; margin: 0; }
+.login .submit-row input { width: 100%; padding: 12px 18px; font-size: 15px; }
+.login .form-row label { font-weight: 600; font-size: 13px; }
+.login .form-row input { width: 100%; box-sizing: border-box; padding: 10px 12px; }

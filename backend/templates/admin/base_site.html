@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{# PickSnap look for the Django admin: DM Sans, the ink/brown/taupe palette and the Focus logo. #}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="preload" href="{% static 'picksnap-admin/dm-sans-latin-opsz-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'picksnap-admin/admin.css' %}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="ps-brand" aria-label="{{ site_header|default:_('Django administration') }}">
+    <svg class="ps-mark" width="30" height="30" viewBox="6 6 68 68" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 28V16a6 6 0 0 1 6-6h12"/><path d="M52 10h12a6 6 0 0 1 6 6v12"/>
+        <path d="M70 52v12a6 6 0 0 1-6 6H52"/><path d="M28 70H16a6 6 0 0 1-6-6V52"/>
+      </g>
+      <circle cx="40" cy="40" r="11" fill="#a3806a"/>
+    </svg>
+    <span class="ps-word" aria-hidden="true">pick<em>snap</em></span>
+    <span class="ps-label" aria-hidden="true">Admin</span>
+  </a>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

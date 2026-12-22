@@ -12,6 +12,9 @@ from apps.events.views import AlbumViewSet, EventViewSet
 # The Django admin (platform staff only) requires an authenticator-app code at login.
 admin.site.__class__ = OTPAdminSite
 admin.site.login_form = OneStepOTPAdminAuthenticationForm
+admin.site.site_header = "PickSnap admin"
+admin.site.site_title = "PickSnap admin"
+admin.site.index_title = "Platform settings"
 
 router = SimpleRouter(trailing_slash=False)
 router.register("events", EventViewSet, basename="event")
