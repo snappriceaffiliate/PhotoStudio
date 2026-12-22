@@ -415,3 +415,29 @@ class TestCheckStorage:
             run_check(FakeS3(), web(), key="short")
         with pytest.raises(CommandError, match="64 characters"):
             run_check(FakeS3(), web(), secret="short")
+
+
+def test_email_task_attaches_the_html_version_when_given():
+    mail_tasks.send_email("a@example.com", "Subject", "Body text", html="<p>Body</p>")
+    sent = mail.outbox[0]
+    assert sent.body == "Body text"
+    assert sent.alternatives[0][0] == "<p>Body</p>"
+
+
+def test_branded_email_escapes_names_and_matches_the_text_version():
+    from apps.notifications.emails import _compose
+
+    body = _compose(
+        "Subject",
+        heading="Hello",
+        greeting="Hello <b>Asha</b> & co,",
+        details=[("Password", "abc<def")],
+        button=("Open", "https://picksnap.in/gallery/login?u=x&y=1"),
+    )
+    assert "Hello <b>Asha</b> & co," in body
+    assert "Password: abc<def" in body
+    assert "<b>Asha</b>" not in body.html
+    assert "Hello &lt;b&gt;Asha&lt;/b&gt; &amp; co," in body.html
+    assert "abc&lt;def" in body.html
+    assert 'href="https://picksnap.in/gallery/login?u=x&amp;y=1"' in body.html
+    assert "/static/email/picksnap-logo-on-dark.png" in body.html
