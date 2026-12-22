@@ -824,3 +824,20 @@ button.light:hover, .button.light:hover { background: var(--taupe-soft); }
 @keyframes bracket-breathe { from { transform: none; } to { transform: translate(var(--dx), var(--dy)); } }
 @keyframes dot-breathe { from { transform: scale(1); } to { transform: scale(0.82); } }
 @keyframes sk-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+
+/* ---------- Confirmation dialog (replaces the browser's confirm box) ---------- */
+.confirm-backdrop { z-index: 1000; background: rgba(14, 10, 8, 0.5); }
+.confirm-dialog { width: min(440px, 100%); padding: 28px; border-radius: 24px; border: 1px solid var(--line); }
+.confirm-dialog h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
+.confirm-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; margin-bottom: 16px;
+  background: var(--taupe-soft); color: var(--brown); }
+.confirm-icon.danger { background: var(--bad-soft); color: var(--bad); }
+.confirm-text { color: var(--muted); font-size: 15px; line-height: 1.55; }
+.confirm-type { display: block; margin-top: 16px; }
+.confirm-type span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.confirm-type strong { color: var(--ink); font-weight: 600; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+@media (max-width: 480px) {
+  .confirm-actions { flex-direction: column-reverse; }
+  .confirm-actions button { width: 100%; }
+}

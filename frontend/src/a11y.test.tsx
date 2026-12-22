@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './auth/AuthContext';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
 import { BillingPage } from './pages/BillingPage';
 import { ThemePage } from './pages/ThemePage';
@@ -73,9 +74,11 @@ function page(element: ReactNode, path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <Routes>
-          <Route path="*" element={element} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="*" element={element} />
+          </Routes>
+        </ConfirmProvider>
       </AuthProvider>
     </MemoryRouter>,
   );

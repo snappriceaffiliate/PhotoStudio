@@ -1,0 +1,71 @@
+# PickSnap social media kit: bios and captions
+
+Every number here matches the website (10 family helpers, JPEG and RAW, free trial with no card).
+If the free-trial length changes in admin, say "free trial" rather than a number of days.
+
+## Bios
+
+| Platform | Limit | Bio |
+| --- | --- | --- |
+| Instagram | 150 | Client photo selection for Indian wedding studios 📸 Share the gallery on WhatsApp. Couples ❤️ their favourites. Free trial ↓ |
+| Facebook (Intro) | 101 | Client photo selection for Indian wedding studios. Share on WhatsApp, get the final picks. |
+| LinkedIn (Tagline) | 120 | Client photo selection for Indian wedding studios: share every wedding, let couples pick the favourites. |
+| X | 160 | Client photo selection for Indian wedding studios. Share the gallery on WhatsApp; couples and family heart the favourites; you get the final list. picksnap.in |
+
+Website field everywhere: `https://picksnap.in` · Contact email: `contact@picksnap.in`
+
+**LinkedIn "About" (longer):**
+PickSnap turns a 3,000-photo wedding into a private gallery the couple opens on WhatsApp. They and
+their family heart the photos they love, and the studio gets the final list, ready to copy into
+their editing software. Upload JPEG or RAW straight from the folder; previews are made in the
+browser, so thousands of photos upload in minutes. Built for Indian wedding studios. Free trial,
+no card needed.
+
+## Posts (post them in this order)
+
+### 01 · Launch (`01-launch-*`)
+Share every wedding. Let them pick the favourites. ✨
+
+PickSnap gives your couple a private gallery they open straight from WhatsApp. They heart the
+photos they love, and you get the final list, ready to edit. No app to install, no numbered
+screenshots, no endless calls.
+
+Start your free trial, no card needed 👉 picksnap.in
+
+#WeddingPhotography #IndianWedding #WeddingPhotographer #PhotoStudio #AlbumDesign #PickSnap
+
+### 02 · How it works (`02-how-it-works-*`)
+From the last pheras to the final album list, in three steps:
+
+1️⃣ Upload the wedding: the whole folder, JPEG or RAW
+2️⃣ Share it on WhatsApp: one tap sends the couple their own login
+3️⃣ Get the final picks: see who chose what, then copy the file names into your editor
+
+Try it free at picksnap.in
+
+#WeddingPhotographer #PhotographyBusiness #IndianWeddingPhotography #PickSnap
+
+### 03 · Family (`03-family-*`)
+Haldi to vidaai, in one gallery. 💛
+
+Mummy wants the haldi photos, Chachi wants the sangeet ones. With PickSnap the couple can invite
+up to 10 relatives to help choose, each with their own login. Everyone sees who picked what, and
+only the couple sends the final selection.
+
+picksnap.in
+
+#IndianWedding #Haldi #Sangeet #WeddingAlbum #PickSnap
+
+### 04 · Speed (`04-speed-*`)
+3,000 photos. Picked in days, not weeks. ⏱️
+
+Stop chasing couples for photo numbers on WhatsApp. They pick on their phone, you watch the
+selection come in, then copy the chosen file names straight into Lightroom or your editing
+software.
+
+Free trial, no card needed: picksnap.in
+
+#WeddingPhotographer #Lightroom #AlbumSelection #PhotographyWorkflow #PickSnap
+
+**LinkedIn:** use the same text without emojis and with at most 3 hashtags.
+**X:** first line plus `picksnap.in`, at most 2 hashtags (280 characters).

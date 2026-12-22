@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { GuestOnly, Loading, StudioLayout } from './components/Layouts';
 import { NotFoundPage } from './components/StatusScreens';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/AuthPages';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
 import { BillingPage } from './pages/BillingPage';
@@ -20,6 +21,7 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 
 export default function App() {
   return (
+    <ConfirmProvider>
     <Routes>
       <Route path="/" element={<GuestOnly><Suspense fallback={<Loading />}><HomePage /></Suspense></GuestOnly>} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
@@ -50,5 +52,6 @@ export default function App() {
       )}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </ConfirmProvider>
   );
 }

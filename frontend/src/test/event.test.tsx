@@ -2,7 +2,7 @@
 /** An event's settings, albums, photo grid and the upload screen. */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { callsTo, installBrowserMocks, mockApi, owner, press, renderApp, reply, session, typeInto } from './harness';
+import { answerConfirm, callsTo, installBrowserMocks, mockApi, owner, press, renderApp, reply, session, typeInto } from './harness';
 
 installBrowserMocks();
 
@@ -188,15 +188,13 @@ describe('all photos page', () => {
         return { deleted: 1, removed_from_selection: 1 };
       },
     }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/events/e1/photos');
     fireEvent.click(await screen.findByLabelText('Select IMG_1.jpg'));
     press('Delete 1 photo');
-    expect(confirm.mock.calls[0][0]).toContain('chosen by the client');
+    expect(await answerConfirm('Delete photo')).toContain('chosen by the client');
     expect(await screen.findByText(/Deleted 1 photo\. 1 was removed from the client’s selection/)).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/events/e1/photos/delete')[0].body).toEqual({ photo_ids: ['p1'] });
     await waitFor(() => expect(screen.queryByAltText('IMG_1.jpg')).toBeNull());
-    confirm.mockRestore();
   });
 
   it('does nothing when the warning is cancelled, and shows a refusal', async () => {
@@ -204,15 +202,14 @@ describe('all photos page', () => {
       'GET /api/v1/events/e1/photos': { count: 1, next_page: null, results: [listed(1, true)] },
       'POST /api/v1/events/e1/photos/delete': reply(409, { detail: 'The client has sent their selection. Let the client make changes (reopen the selection) before deleting them.' }),
     }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderApp('/events/e1/photos');
     press(await screen.findByRole('button', { name: 'Select all 1 shown' }).then((b) => b.textContent!));
     press('Delete 1 photo');
+    await answerConfirm('Cancel');
     expect(callsTo(calls, 'POST', '/api/v1/events/e1/photos/delete')).toHaveLength(0);
-    confirm.mockReturnValue(true);
     press('Delete 1 photo');
+    await answerConfirm('Delete photo');
     expect((await screen.findByRole('alert')).textContent).toContain('reopen the selection');
-    confirm.mockRestore();
   });
 
   it('shows the photos the client chose, sorted by name', async () => {

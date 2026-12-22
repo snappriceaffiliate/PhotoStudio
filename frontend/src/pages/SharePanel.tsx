@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Field, FormMessage, useSubmit } from '../components/Form';
@@ -31,6 +32,7 @@ const when = (iso: string | null) =>
 
 /** Share the event with a client, see their progress, and manage their login. */
 export function SharePanel({ event, onChanged }: { event: EventDetail; onChanged: () => void }) {
+  const confirm = useConfirm();
   const [clients, setClients] = useState<ClientLogin[]>([]);
   const [progress, setProgress] = useState<ProgressInfo | null>(null);
   const { user, refresh } = useAuth();
@@ -69,17 +71,21 @@ export function SharePanel({ event, onChanged }: { event: EventDetail; onChanged
   });
 
   async function act(client: ClientLogin, action: 'reset-password' | 'revoke') {
-    const question = action === 'revoke'
-      ? `Turn off ${client.client_name}'s access? They will be logged out.`
-      : `Make a new password for ${client.client_name}? ${client.email ? `We will email it to ${client.email}; ` : ''}you can also send it on WhatsApp.`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(action === 'revoke'
+      ? { title: `Turn off ${client.client_name}'s access?`, message: 'They will be logged out.', confirmLabel: 'Turn off access', danger: true }
+      : {
+          title: `Make a new password for ${client.client_name}?`,
+          message: `${client.email ? `We will email it to ${client.email}; ` : ''}you can also send it on WhatsApp. The old password stops working.`,
+          confirmLabel: 'Make new password',
+        });
+    if (!ok) return;
     const updated = await api<ClientLogin>(`/client-access/${client.id}/${action}`, { method: 'POST' });
     if (updated.password) setRevealed(updated);
     await load();
   }
 
   async function reopen() {
-    if (!window.confirm('Let the client change the submitted selection?')) return;
+    if (!(await confirm({ title: 'Let the client change the selection?', message: 'They can choose again and send a new selection.', confirmLabel: 'Let them change it' }))) return;
     await api(`/events/${event.id}/reopen`, { method: 'POST' });
     await load();
     onChanged();

@@ -33,6 +33,21 @@ when a page opens and on hover. It stays still for people who turn motion off.
 | Cover / banner | `social/cover-1500x500.png` |
 | App stores | `social/app-icon-1024.png` |
 
+## Social media kit
+
+`social/<platform>/`, built by `uv run --python 3.12 --with pillow brand/source/build_social.py`.
+Bios and ready-to-post captions are in `social/CAPTIONS.md`.
+
+| Platform | Profile picture | Cover | Posts |
+| --- | --- | --- | --- |
+| Instagram | `profile-1080.png` | — (highlight covers in `highlights/`) | feed 1080×1350, story 1080×1920 |
+| Facebook | `profile-720.png` | `cover-1640x624.jpg` | feed 1080×1080, story 1080×1920 |
+| LinkedIn | `logo-400.png` | `company-cover-1128x191.jpg`, `personal-banner-1584x396.jpg` | 1200×627, 1200×1200 |
+| X | `profile-400.png` | `header-1500x500.jpg` | 1600×900 |
+
+Four posts in each size: 01 launch, 02 how it works, 03 family, 04 speed. Photos are the free
+stock photos from the home page (credits in `frontend/src/assets/home/CREDITS.md`).
+
 ## Rules
 
 - Keep clear space around the logo of at least half the mark's height on every side.

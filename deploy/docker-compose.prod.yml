@@ -70,6 +70,7 @@ services:
       PRIMARY_HOST: ${PRIMARY_HOST:-${DOMAIN}}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-errors:/srv/errors:ro # the page shown while the app restarts
       - caddy_data:/data # certificates: keep this volume
       - caddy_config:/config
     depends_on:

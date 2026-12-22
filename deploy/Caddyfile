@@ -19,6 +19,25 @@
 		max_size 5MB
 	}
 
+	# When the app does not answer (a deploy, a restart), show a PickSnap page that retries by
+	# itself instead of a blank error. API calls get a short JSON reply the app can show.
+	handle_errors 502 503 504 {
+		header Cache-Control "no-store"
+		header Retry-After "15"
+		@api path /api/*
+		handle @api {
+			header Content-Type "application/json"
+			respond `{"detail": "PickSnap is restarting. Try again in a moment."}` 503
+		}
+		handle {
+			root * /srv/errors
+			rewrite * /down.html
+			file_server {
+				status 503
+			}
+		}
+	}
+
 	log {
 		output stdout
 		format console

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import { api } from '../api/client';
 import { Field, FormMessage, useSubmit } from '../components/Form';
 import { familyInvitationText, formatPhone, whatsappLink } from '../share/whatsapp';
@@ -34,6 +35,7 @@ export function useFamily(enabled: boolean) {
 
 /** The main client invites relatives to help choose, each with their own login. */
 export function FamilyPanel({ eventTitle, studioName, onClose }: { eventTitle: string; studioName: string; onClose: () => void }) {
+  const confirm = useConfirm();
   const { family, reload } = useFamily(true);
   const [form, setForm] = useState({ client_name: '', phone: '' });
   const [invited, setInvited] = useState<Helper | null>(null);
@@ -59,7 +61,7 @@ export function FamilyPanel({ eventTitle, studioName, onClose }: { eventTitle: s
     });
 
   async function turnOff(h: Helper) {
-    if (!window.confirm(`Turn off ${h.client_name}'s login? Photos they chose stay chosen.`)) return;
+    if (!(await confirm({ title: `Turn off ${h.client_name}'s login?`, message: 'Photos they chose stay chosen.', confirmLabel: 'Turn off login', danger: true }))) return;
     await api(`/client/family/${h.id}/turn-off`, { method: 'POST' });
     await reload();
   }

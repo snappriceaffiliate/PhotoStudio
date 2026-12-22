@@ -2,7 +2,7 @@
 /** The studio's screens: events, staff, an event's sharing and selection, and billing. */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { billing, callsTo, mockApi, owner, press, renderApp, reply, session, staff, typeInto, installBrowserMocks } from './harness';
+import { answerConfirm, billing, callsTo, mockApi, owner, press, renderApp, reply, session, staff, typeInto, installBrowserMocks } from './harness';
 
 installBrowserMocks();
 
@@ -56,18 +56,15 @@ describe('events', () => {
         return reply(204);
       },
     });
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('wrong name').mockReturnValueOnce('Priya and Arun Wedding');
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     renderApp('/events');
     const del = await screen.findByRole('button', { name: 'Delete Priya and Arun Wedding' });
     fireEvent.click(del);
-    expect(alert).toHaveBeenCalled();
-    expect(callsTo(calls, 'DELETE', '/api/v1/events/e1')).toHaveLength(0);
-    fireEvent.click(del);
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'wrong name' } });
+    expect((within(dialog).getByRole('button', { name: 'Delete event' }) as HTMLButtonElement).disabled).toBe(true);
+    await answerConfirm('Delete event', 'Priya and Arun Wedding');
     expect(await screen.findByRole('heading', { name: 'No events yet' })).toBeTruthy();
     expect(callsTo(calls, 'DELETE', '/api/v1/events/e1')).toHaveLength(1);
-    prompt.mockRestore();
-    alert.mockRestore();
   });
 
   it('does not offer delete to staff', async () => {
@@ -174,15 +171,15 @@ describe('staff', () => {
       'GET /api/v1/staff': [member],
       'DELETE /api/v1/staff/m1': reply(204),
     });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderApp('/staff');
     await screen.findByText('Ravi');
     const remove = screen.getAllByRole('button', { name: /remove/i })[0];
     fireEvent.click(remove);
+    await answerConfirm('Cancel');
     expect(callsTo(calls, 'DELETE', '/api/v1/staff/m1')).toHaveLength(0); // said no
     fireEvent.click(remove);
+    expect(await answerConfirm('Remove')).toContain('lose access straight away');
     await waitFor(() => expect(callsTo(calls, 'DELETE', '/api/v1/staff/m1')).toHaveLength(1));
-    expect(confirm).toHaveBeenCalledTimes(2);
     expect(await screen.findByText('Ravi no longer has access.')).toBeTruthy();
   });
 
@@ -325,15 +322,15 @@ describe('an event', () => {
       'POST /api/v1/client-access/c1/reset-password': { ...client, password: 'New-Pass-9999' },
       'POST /api/v1/client-access/c1/revoke': { ...client, is_active: false },
     }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/events/e1');
     expect(await screen.findByText(/Not submitted yet/)).toBeTruthy();
     expect(screen.getByText('selected', { exact: false }).textContent).toContain('2');
     press('New password');
+    await answerConfirm('Make new password');
     expect(await screen.findByText('New-Pass-9999')).toBeTruthy();
     press('Turn off access');
+    await answerConfirm('Turn off access');
     await waitFor(() => expect(callsTo(calls, 'POST', '/api/v1/client-access/c1/revoke')).toHaveLength(1));
-    expect(confirm).toHaveBeenCalledTimes(2);
   });
 
   it('lets the studio reopen a submitted selection', async () => {
@@ -345,9 +342,9 @@ describe('an event', () => {
       },
       'POST /api/v1/events/e1/reopen': { ...detail, status: 'shared' },
     }));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/events/e1');
     press(await screen.findByRole('button', { name: 'Let the client make changes' }).then((b) => b.textContent!));
+    await answerConfirm('Let them change it');
     await waitFor(() => expect(callsTo(calls, 'POST', '/api/v1/events/e1/reopen')).toHaveLength(1));
   });
 
@@ -423,26 +420,25 @@ describe('an event', () => {
 
   it('the owner can delete the event from its page, after typing its name', async () => {
     const calls = mockApi(eventRoutes({ 'DELETE /api/v1/events/e1': reply(204), 'GET /api/v1/events': [] }));
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Priya and Arun Wedding');
     renderApp('/events/e1');
     await screen.findByRole('heading', { name: 'Priya and Arun Wedding' });
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    await answerConfirm('Delete event', 'Priya and Arun Wedding');
     expect(await screen.findByRole('heading', { name: 'No events yet' })).toBeTruthy();
     expect(callsTo(calls, 'DELETE', '/api/v1/events/e1')).toHaveLength(1);
-    prompt.mockRestore();
   });
 
   it('archives only after confirmation', async () => {
     const calls = mockApi(eventRoutes({ 'POST /api/v1/events/e1/archive': { ...detail, status: 'archived' } }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderApp('/events/e1');
     await screen.findByRole('heading', { name: 'Priya and Arun Wedding' });
     const archive = screen.getByRole('button', { name: /archive/i });
     fireEvent.click(archive);
+    expect(await answerConfirm('Cancel')).toContain('90 days');
     expect(callsTo(calls, 'POST', '/api/v1/events/e1/archive')).toHaveLength(0);
     fireEvent.click(archive);
+    await answerConfirm('Archive event');
     await waitFor(() => expect(callsTo(calls, 'POST', '/api/v1/events/e1/archive')).toHaveLength(1));
-    expect(confirm.mock.calls[0][0]).toContain('90 days');
   });
 });
 
@@ -504,9 +500,9 @@ describe('billing', () => {
         return {};
       },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/billing');
     press(await screen.findByRole('button', { name: 'Cancel plan' }).then((b) => b.textContent!));
+    await answerConfirm('Cancel plan');
     expect(await screen.findByText(/Your plan is cancelled/)).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/billing/cancel')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Cancel plan' })).toBeNull();

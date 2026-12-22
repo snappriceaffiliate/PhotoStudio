@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { familyInvitationText, invitationText } from '../share/whatsapp';
-import { callsTo, mockApi, owner, press, renderApp, reply, session, typeInto, installBrowserMocks } from './harness';
+import { answerConfirm, callsTo, mockApi, owner, press, renderApp, reply, session, typeInto, installBrowserMocks } from './harness';
 
 installBrowserMocks();
 
@@ -75,8 +75,8 @@ describe('the main client', () => {
     expect(callsTo(calls, 'POST', '/api/v1/client/family')[0].body).toEqual({ client_name: 'Ravi Uncle', phone: '98765 43210' });
     expect(await within(dialog).findByText('Helping you')).toBeTruthy();
 
-    window.confirm = () => true;
     press('Turn off');
+    await answerConfirm('Turn off login');
     await waitFor(() => expect(callsTo(calls, 'POST', '/api/v1/client/family/h1/turn-off')).toHaveLength(1));
     expect(await within(dialog).findByText('· turned off')).toBeTruthy();
   });
