@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { motionAllowed, whenMotionAllowed } from '../components/motion';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useCloseOnBack } from '../components/useCloseOnBack';
 import { api, ApiError } from '../api/client';
@@ -34,6 +37,12 @@ interface GalleryPhoto {
   /** Who chose it, when someone in the family did; and whether it was this login. */
   chosen_by?: string | null;
   chosen_by_me?: boolean;
+}
+
+/** A heart that is chosen pops; nothing moves when motion is off. */
+function popHeart(target: Element | null) {
+  if (!target || !motionAllowed()) return;
+  gsap.fromTo(target, { scale: 0.6 }, { scale: 1, duration: 0.45, ease: 'back.out(3)', clearProps: 'transform' });
 }
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
@@ -120,12 +129,46 @@ export function GalleryPage() {
   const [familyOpen, setFamilyOpen] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
   const loadingMore = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
+  const shownPhotos = useRef(0);
 
   const submitted = Boolean(info?.event.submitted_at);
   const isHelper = info?.role === 'helper';
   const mainName = firstName(info?.main_name ?? info?.client_name ?? '');
   const { family, reload: reloadFamily } = useFamily(Boolean(info) && !isHelper);
   const limit = info?.event.selection_limit ?? null;
+
+  // The cover arrives once: the photo settles, then the title rises into place.
+  useGSAP(() => {
+    if (!info) return;
+    return whenMotionAllowed(() => {
+      gsap.timeline({ defaults: { ease: 'power3.out' } })
+        .from('.gallery-cover > img', { scale: 1.08, duration: 1.6, ease: 'power2.out' }, 0)
+        .from('.gallery-title-line', { yPercent: 110, duration: 0.9 }, 0.15)
+        .from('.gallery-cover-text > :not(h1), .gallery-header-text > :not(h1)', { y: 14, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.35);
+    });
+  }, { scope: root, dependencies: [Boolean(info)] });
+
+  // New photos fade in one after another (only the first screenful of each page, so it stays quick).
+  useGSAP(() => {
+    const items = gsap.utils.toArray<HTMLElement>('.gallery-grid > li', root.current);
+    const fresh = items.slice(Math.min(shownPhotos.current, items.length)).slice(0, 18);
+    shownPhotos.current = items.length;
+    if (!fresh.length) return;
+    return whenMotionAllowed(() => {
+      gsap.fromTo(fresh, { opacity: 0, scale: 0.96 }, {
+        opacity: 1, scale: 1, duration: 0.45, stagger: 0.03, ease: 'power2.out', clearProps: 'opacity,transform',
+      });
+    });
+  }, { scope: root, dependencies: [photos] });
+
+  // The chosen count gives a small nudge when it changes.
+  useGSAP(() => {
+    if (!info) return;
+    return whenMotionAllowed(() => {
+      gsap.fromTo('.submit-count strong', { scale: 1.25 }, { scale: 1, duration: 0.35, ease: 'back.out(3)' });
+    });
+  }, { scope: root, dependencies: [info?.selected] });
 
   const query = useCallback(
     (page: number) => `/client/photos?page=${page}&page_size=60${onlySelected ? '&selected=1' : ''}${album ? `&album=${album}` : ''}`,
@@ -149,6 +192,7 @@ export function GalleryPage() {
     api<PhotoPage>(query(1))
       .then((data) => {
         if (!current) return;
+        shownPhotos.current = 0;
         setPhotos(data.results);
         setCount(data.count);
         setNextPage(data.next_page);
@@ -235,31 +279,32 @@ export function GalleryPage() {
   const atLimit = limit !== null && info.selected >= limit;
 
   return (
-    <div className={info.branding?.accent_color ? 'gallery branded' : 'gallery'} style={brandStyle(info.branding?.accent_color)}>
+    <div ref={root} className={info.branding?.accent_color ? 'gallery branded' : 'gallery'} style={brandStyle(info.branding?.accent_color)}>
       {info.cover_url ? (
         <header className="gallery-cover">
           <img src={info.cover_url} alt="" />
           <button className="link logout" onClick={logout}>Log out</button>
           <div className="gallery-cover-text">
             <StudioMark info={info} />
-            <h1>{info.event.title}</h1>
+            <h1><span className="gallery-title-mask"><span className="gallery-title-line">{info.event.title}</span></span></h1>
             <p>
               {info.photo_count} photos
               {limit ? ` · choose up to ${limit}` : ''}
               {info.event.expires_at ? ` · open until ${new Date(info.event.expires_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}` : ''}
             </p>
-            <button onClick={() => document.getElementById('photos')?.scrollIntoView({ behavior: 'smooth' })}>
+            <button className="big" onClick={() => document.getElementById('photos')?.scrollIntoView({ behavior: 'smooth' })}>
               {submitted ? 'See your selection' : info.selected ? 'Continue choosing' : 'Start choosing'}
             </button>
           </div>
         </header>
       ) : (
         <header className="gallery-header">
-          <div>
+          <div className="gallery-header-text">
             <StudioMark info={info} />
-            <h1>{info.event.title}</h1>
+            <h1><span className="gallery-title-mask"><span className="gallery-title-line">{info.event.title}</span></span></h1>
+            <p>{info.photo_count} photos{limit ? ` · choose up to ${limit}` : ''}</p>
           </div>
-          <button className="link" onClick={logout}>Log out</button>
+          <button className="link logout" onClick={logout}>Log out</button>
         </header>
       )}
 
@@ -331,7 +376,10 @@ export function GalleryPage() {
                   ? `Chosen by ${p.chosen_by}`
                   : p.selected ? 'Remove from selection' : 'Add to selection'
               }
-              onClick={() => toggle(p)}
+              onClick={(e) => {
+                if (!p.selected) popHeart(e.currentTarget);
+                void toggle(p);
+              }}
               disabled={submitted || (isHelper && p.selected && !p.chosen_by_me)}
             >
               <HeartIcon filled={p.selected} />
@@ -432,6 +480,15 @@ function Viewer({ photos, index, onIndex, onClose, onToggle, readOnly }: {
   const photo = photos[index];
   const [note, setNote] = useState(photo.note);
   const touchStart = useRef<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const lastIndex = useRef(index);
+
+  // The viewer fades up when it opens; each new photo slides in from the side it came from.
+  useGSAP(() => whenMotionAllowed(() => {
+    const step = Math.sign(index - lastIndex.current);
+    lastIndex.current = index;
+    gsap.fromTo('.viewer-stage img', { opacity: 0, x: step * 28 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power2.out' });
+  }), { scope: stage, dependencies: [index] });
   const closeButton = useRef<HTMLButtonElement>(null);
 
   // Keyboard and screen-reader users land in the viewer, and return to the grid after.
@@ -481,13 +538,13 @@ function Viewer({ photos, index, onIndex, onClose, onToggle, readOnly }: {
         <span>{index + 1} / {photos.length}</span>
         <button ref={closeButton} className="viewer-close" onClick={onClose} aria-label="Close">✕</button>
       </div>
-      <div className="viewer-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="viewer-stage" ref={stage} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <button className="viewer-nav prev" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous photo">‹</button>
         <img src={photo.preview_url} alt="" />
         <button className="viewer-nav next" onClick={() => go(1)} disabled={index === photos.length - 1} aria-label="Next photo">›</button>
       </div>
       <div className="viewer-bottom">
-        <button className={photo.selected ? 'pick picked' : 'pick'} onClick={() => onToggle(photo)} disabled={readOnly} aria-pressed={photo.selected}>
+        <button className={photo.selected ? 'pick picked' : 'pick'} onClick={(e) => { if (!photo.selected) popHeart(e.currentTarget.querySelector('svg')); onToggle(photo); }} disabled={readOnly} aria-pressed={photo.selected}>
           <HeartIcon filled={photo.selected} size={20} />
           {photo.selected ? 'Chosen' : 'Choose this photo'}
         </button>

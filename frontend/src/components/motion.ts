@@ -9,6 +9,12 @@ import { useGSAP } from '@gsap/react';
 
 gsap.registerPlugin(useGSAP);
 
+/** True when the visitor has not asked for less motion (and the browser can tell us). */
+export function motionAllowed() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+}
+
 /** Run `build` only when motion is allowed (and the browser can tell us). */
 export function whenMotionAllowed(build: () => void) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => undefined;
