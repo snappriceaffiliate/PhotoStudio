@@ -52,21 +52,23 @@ def logo(h: float, dark: bool = True) -> str:
             f"line-height:1;color:{word}'>pick<em style='font-weight:400;color:{snap}'>snap</em></span></div>")
 
 
-def shot(body: str, w: int, h: int, out: Path):
+def shot(body: str, w: int, h: int, out: Path, clear: bool = False):
+    """Render body at w x h with headless Chrome. clear=True keeps a see-through background (PNG only)."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    page = tmp / f"{out.parent.name}-{out.stem}.html"
+    page = tmp / f"{out.parent.parent.name}-{out.parent.name}-{out.stem}.html"
     page.write_text(
         "<!doctype html><html><head><meta charset='utf-8'><style>" + FACE +
-        f"html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:{INK}}}"
+        f"html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:{'transparent' if clear else INK}}}"
         "*{box-sizing:border-box}body{font-family:'DM Sans';-webkit-font-smoothing:antialiased}"
         "em{font-style:italic}p{margin:0}</style></head><body>" + body + "</body></html>")
     png = out.with_suffix(".png")
     subprocess.run(
         [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
          f"--window-size={w},{h}", f"--screenshot={png}", "--allow-file-access-from-files",
-         "--virtual-time-budget=3000", f"file://{page}"], check=True, capture_output=True)
+         "--virtual-time-budget=3000", *(["--default-background-color=00000000"] if clear else []),
+         f"file://{page}"], check=True, capture_output=True)
     with Image.open(png) as im:
-        im = im.convert("RGB").crop((0, 0, w, h))
+        im = im.convert("RGBA" if clear else "RGB").crop((0, 0, w, h))
         if out.suffix == ".jpg":
             im.save(out, quality=90, optimize=True, progressive=True)
             png.unlink()
@@ -77,9 +79,34 @@ def shot(body: str, w: int, h: int, out: Path):
 
 # ---------- Profile pictures: the white mark on ink, small enough to survive a circle crop ----------
 
-def avatar(size: int) -> str:
-    return (f"<div style='width:{size}px;height:{size}px;background:{INK};display:grid;place-items:center'>"
-            f"{mark(WHITE, size=size * 0.5, width=6)}</div>")
+AVATARS = {  # name: (background, corners, dot)
+    "dark": (INK, WHITE, TAUPE),
+    "light": (PAPER, INK, TAUPE),
+    "brown": (BROWN, WHITE, LIGHT),
+}
+
+
+def avatar(size: int, style: str = "dark") -> str:
+    bg, stroke, dot = AVATARS[style]
+    return (f"<div style='width:{size}px;height:{size}px;background:{bg};display:grid;place-items:center'>"
+            f"{mark(stroke, dot=dot, size=size * 0.5, width=6)}</div>")
+
+
+def wordmark(w: int, h: int, word: str, snap: str, stroke: str, dot: str = TAUPE) -> str:
+    """The mark and the name on a see-through canvas, centred with room around it."""
+    lh = h * 0.5
+    return (f"<div style='width:{w}px;height:{h}px;display:grid;place-items:center'>"
+            f"<div style='display:flex;align-items:center;gap:{lh * 0.32:.0f}px;height:{lh:.0f}px'>"
+            f"{mark(stroke, dot=dot, size=lh)}<span style='font-size:{lh * 0.86:.0f}px;font-weight:500;"
+            f"letter-spacing:-0.03em;line-height:1;color:{word}'>pick<em style='font-weight:400;color:{snap}'>snap</em>"
+            f"</span></div></div>")
+
+
+WORDMARKS = {  # file: (word, snap, corners, dot)
+    "logo-for-dark-backgrounds": (WHITE, LIGHT, WHITE, TAUPE),
+    "logo-for-light-backgrounds": (INK, BROWN, INK, TAUPE),
+    "logo-white": (WHITE, WHITE, WHITE, WHITE),
+}
 
 
 # ---------- Covers ----------
@@ -250,10 +277,14 @@ for d in ("instagram", "facebook", "linkedin", "x"):
 
 ig, fb, li, x = OUT / "instagram", OUT / "facebook", OUT / "linkedin", OUT / "x"
 
-shot(avatar(1080), 1080, 1080, ig / "profile-1080.png")
-shot(avatar(720), 720, 720, fb / "profile-720.png")
-shot(avatar(400), 400, 400, li / "logo-400.png")
-shot(avatar(400), 400, 400, x / "profile-400.png")
+# Each platform's logo/ folder: profile pictures in three colours at the size it asks for,
+# and the full logo on a see-through background for putting on posts, videos and thumbnails.
+PROFILE = {ig: 1080, fb: 720, li: 400, x: 400}
+for folder, size in PROFILE.items():
+    for style in AVATARS:
+        shot(avatar(size, style), size, size, folder / "logo" / f"profile-{style}-{size}.png")
+    for name, colours in WORDMARKS.items():
+        shot(wordmark(1600, 480, *colours), 1600, 480, folder / "logo" / f"{name}-1600x480.png", clear=True)
 
 # Facebook shows 820x312 on computers and crops the sides on phones: words stay in the middle.
 shot(cover(1640, 624, 52, 68), 1640, 624, fb / "cover-1640x624.jpg")

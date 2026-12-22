@@ -40,10 +40,15 @@ Bios and ready-to-post captions are in `social/CAPTIONS.md`.
 
 | Platform | Profile picture | Cover | Posts |
 | --- | --- | --- | --- |
-| Instagram | `profile-1080.png` | — (highlight covers in `highlights/`) | feed 1080×1350, story 1080×1920 |
-| Facebook | `profile-720.png` | `cover-1640x624.jpg` | feed 1080×1080, story 1080×1920 |
-| LinkedIn | `logo-400.png` | `company-cover-1128x191.jpg`, `personal-banner-1584x396.jpg` | 1200×627, 1200×1200 |
-| X | `profile-400.png` | `header-1500x500.jpg` | 1600×900 |
+| Instagram | `logo/profile-dark-1080.png` | — (highlight covers in `highlights/`) | feed 1080×1350, story 1080×1920 |
+| Facebook | `logo/profile-dark-720.png` | `cover-1640x624.jpg` | feed 1080×1080, story 1080×1920 |
+| LinkedIn | `logo/profile-dark-400.png` | `company-cover-1128x191.jpg`, `personal-banner-1584x396.jpg` | 1200×627, 1200×1200 |
+| X | `logo/profile-dark-400.png` | `header-1500x500.jpg` | 1600×900 |
+
+Each platform folder has a `logo/` folder:
+
+- `profile-dark-*.png`, `profile-light-*.png`, `profile-brown-*.png`: the profile picture in three colours, at that platform's size. Dark is the main one. The platforms crop them to a circle, and the mark is sized to survive it.
+- `logo-for-dark-backgrounds-1600x480.png`, `logo-for-light-backgrounds-1600x480.png`, `logo-white-1600x480.png`: the full logo (mark and name) on a see-through background, for putting on posts, reels, thumbnails and collabs.
 
 Four posts in each size: 01 launch, 02 how it works, 03 family, 04 speed. Photos are the free
 stock photos from the home page (credits in `frontend/src/assets/home/CREDITS.md`).
