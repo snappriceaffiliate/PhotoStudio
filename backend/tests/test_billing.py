@@ -432,3 +432,12 @@ class TestTrialSettings:
         page = admin_client.get(listed.url)
         assert page.status_code == 200 and b"Trial length (days)" in page.content
         assert admin_client.get("/admin/billing/trialsettings/add/").status_code == 403
+
+
+def test_the_home_page_lists_public_plans_and_the_trial_without_signing_in():
+    with tenancy.bypass_rls():
+        Plan.objects.filter(code="pro").update(is_public=False)
+    data = Client().get("/api/v1/plans").json()
+    assert [p["code"] for p in data["plans"]] == ["starter", "studio"]
+    assert "available" not in data["plans"][0] and "razorpay_plan_id" not in data["plans"][0]
+    assert data["trial"]["days"] >= 1

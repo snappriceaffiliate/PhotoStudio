@@ -3,6 +3,9 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { CONTACT_EMAIL, Logo } from './Brand';
+import { usePageEnter } from './motion';
+import showcasePhoto from '../assets/home/couple-lights-800.webp';
+import showcasePhotoLarge from '../assets/home/couple-lights-1400.webp';
 
 /** "Contact us" with PickSnap's email, on sign-in pages and under every studio screen. */
 export function ContactUs({ lead = 'Need help?' }: { lead?: string }) {
@@ -13,17 +16,32 @@ export function ContactUs({ lead = 'Need help?' }: { lead?: string }) {
   );
 }
 
-/** Centered card for sign-in, sign-up and password screens. */
-export function AuthLayout({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
-  return (
+/**
+ * Centered card for sign-in, sign-up and password screens. Studio screens pass `showcase` to
+ * put a wedding photo beside the form on wide screens; client gallery screens leave it off.
+ */
+export function AuthLayout({ title, children, footer, showcase = false }:
+  { title: string; children: ReactNode; footer?: ReactNode; showcase?: boolean }) {
+  const card = usePageEnter<HTMLDivElement>();
+  const form = (
     <div className="auth-page">
-      <div className="auth-brand"><Logo size={36} /></div>
-      <div className="auth-card">
+      <div className="auth-brand"><Link to="/" aria-label="PickSnap home"><Logo size={36} /></Link></div>
+      <div className="auth-card" ref={card}>
         <h1>{title}</h1>
         {children}
       </div>
       {footer && <div className="auth-footer">{footer}</div>}
       <ContactUs />
+    </div>
+  );
+  if (!showcase) return form;
+  return (
+    <div className="auth-split">
+      <aside className="auth-showcase" aria-hidden="true">
+        <img src={showcasePhoto} srcSet={`${showcasePhoto} 800w, ${showcasePhotoLarge} 1400w`} sizes="45vw" alt="" />
+        <p className="auth-quote">Every wedding, shared.<br /><em>Every favourite, picked.</em></p>
+      </aside>
+      {form}
     </div>
   );
 }
@@ -38,6 +56,7 @@ export function StudioLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [resent, setResent] = useState(false);
+  const page = usePageEnter<HTMLElement>();
 
   if (loading) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -95,7 +114,7 @@ export function StudioLayout() {
         </div>
       )}
       <BillingBanner />
-      <main className="page">
+      <main className="page" ref={page}>
         <Outlet />
       </main>
       <footer className="site-footer">

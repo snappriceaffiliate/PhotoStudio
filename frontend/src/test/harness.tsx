@@ -59,6 +59,11 @@ export function callsTo(calls: Call[], method: string, path: string) {
 export function installBrowserMocks() {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    // No media query matches, so GSAP motion (which waits for "motion allowed") stays off.
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: false, media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     document.cookie = 'csrftoken=test-token';
     window.scrollTo = vi.fn();
     Element.prototype.scrollIntoView = vi.fn();

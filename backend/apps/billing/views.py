@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from rest_framework import serializers, status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -20,7 +21,7 @@ from apps.core.tenancy import bypass_rls
 from apps.events.models import Event
 
 from . import changes, entitlements, razorpay
-from .models import Plan, Subscription, VerifiedPayment, WebhookEvent
+from .models import Plan, Subscription, TrialSettings, VerifiedPayment, WebhookEvent
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,31 @@ def _plan_data(plan: Plan) -> dict:
         "custom_theme": plan.custom_branding,
         "available": bool(plan.razorpay_plan_id) and razorpay.configured(),
     }
+
+
+class PublicPlansView(APIView):
+    """The plans and free trial, for the public home page. No sign-in needed."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        trial = TrialSettings.current()
+        return Response(
+            {
+                "trial": {
+                    "days": trial.days,
+                    "max_active_events": trial.max_active_events,
+                    "max_photos_per_event": trial.max_photos_per_event,
+                    "max_staff": trial.max_staff,
+                    "custom_theme": trial.custom_branding,
+                },
+                "plans": [
+                    {k: v for k, v in _plan_data(p).items() if k != "available"}
+                    for p in Plan.objects.filter(is_public=True)
+                ],
+            }
+        )
 
 
 class BillingView(APIView):

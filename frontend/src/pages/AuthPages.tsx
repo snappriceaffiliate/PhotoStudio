@@ -13,7 +13,7 @@ export function LoginPage() {
     setUser((await api<MeResponse>('/auth/login', { method: 'POST', body: form })).user);
   });
   return (
-    <AuthLayout
+    <AuthLayout showcase
       title="Log in to your studio"
       footer={<>New here? <Link to="/signup">Create a studio account</Link></>}
     >
@@ -44,7 +44,7 @@ export function SignupPage() {
     setUser((await api<MeResponse>('/auth/signup', { method: 'POST', body: form })).user);
   });
   return (
-    <AuthLayout title="Create your studio account" footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
+    <AuthLayout showcase title="Create your studio account" footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} />
         <Field label="Studio name" name="studio_name" required autoComplete="organization" errors={fields}
@@ -77,7 +77,7 @@ export function ForgotPasswordPage() {
     setSent(true);
   });
   return (
-    <AuthLayout title="Reset your password" footer={<Link to="/login">Back to log in</Link>}>
+    <AuthLayout showcase title="Reset your password" footer={<Link to="/login">Back to log in</Link>}>
       {sent ? (
         <FormMessage success={`If an account exists for ${email}, we have sent a link to reset the password. It works for 3 days.`} />
       ) : (
@@ -113,7 +113,7 @@ export function ResetPasswordPage() {
     navigate('/events');
   });
   return (
-    <AuthLayout title={invite ? 'Choose a password to join your studio' : 'Choose a new password'}>
+    <AuthLayout showcase title={invite ? 'Choose a password to join your studio' : 'Choose a new password'}>
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} />
         <Field label="New password" name="password" type="password" required autoComplete="new-password" errors={fields}
@@ -145,7 +145,7 @@ export function VerifyEmailPage() {
   }, [params, refresh]);
 
   return (
-    <AuthLayout title="Email confirmation">
+    <AuthLayout showcase title="Email confirmation">
       {state === 'checking' && <p>Checking your link…</p>}
       {state === 'done' && <FormMessage success="Your email address is confirmed." />}
       {state === 'failed' && <FormMessage error="This link is invalid or has expired. Log in and send a new link from the banner." />}
