@@ -761,3 +761,36 @@ button.light:hover, .button.light:hover { background: var(--taupe-soft); }
   .billing-status .usage dt { font-size: 11px; }
   .billing-status .usage dd { font-size: 16px; }
 }
+
+/* ---------- Page not found and something went wrong ---------- */
+.status-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); }
+.status-top { padding: 22px clamp(20px, 4vw, 40px); }
+.status-top a { display: inline-flex; color: var(--ink); text-decoration: none; }
+.status-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 24px 20px 48px; max-width: 560px; margin: 0 auto; }
+.status-frame { position: relative; width: clamp(180px, 34vw, 240px); aspect-ratio: 1; display: grid; place-items: center;
+  margin-bottom: 28px; color: var(--ink); }
+.status-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.status-code { font-family: var(--font-display); font-size: clamp(56px, 10vw, 80px); font-weight: 500; letter-spacing: -0.05em;
+  line-height: 1; color: var(--brown); font-style: italic; }
+.status-main h1 { font-size: clamp(30px, 4.4vw, 42px); letter-spacing: -0.04em; margin: 0 0 12px; }
+.status-text { color: var(--muted); font-size: 17px; line-height: 1.55; }
+.status-text p { margin: 0 0 8px; }
+.status-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 24px; }
+.status-foot { text-align: center; padding: 0 20px 28px; font-size: 14px; color: var(--muted); }
+.status-foot a { color: var(--brown); }
+/* The brackets snap in from slightly outside, like the logo. */
+@media (prefers-reduced-motion: no-preference) {
+  .status-frame .corner { animation: corner-snap 0.6s var(--ease) both; }
+  .status-frame .corner-0 { --dx: -6px; --dy: -6px; }
+  .status-frame .corner-1 { --dx: 6px; --dy: -6px; animation-delay: 0.05s; }
+  .status-frame .corner-2 { --dx: 6px; --dy: 6px; animation-delay: 0.1s; }
+  .status-frame .corner-3 { --dx: -6px; --dy: 6px; animation-delay: 0.15s; }
+  .status-code { animation: code-settle 0.5s 0.1s var(--ease) both; }
+}
+/* Position only, never opacity: if animations do not run, everything is still visible. */
+@keyframes corner-snap { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+@keyframes code-settle { from { transform: scale(0.94); } to { transform: none; } }
+
+.not-found-panel { max-width: 560px; margin: 32px auto; }
+.not-found-panel p { margin: 0 0 18px; }
