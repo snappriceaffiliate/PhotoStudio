@@ -14,10 +14,21 @@ const invite = {
 describe('WhatsApp invitation', () => {
   it('greets by first name and includes the login and the limit', () => {
     const text = invitationText(invite);
-    expect(text.startsWith('Hello Priya, your photos from Priya and Arun Wedding')).toBe(true);
-    expect(text).toContain('Username: priya-k7m2qx\nPassword: ab2c-de3f-gh4j');
+    expect(text.startsWith('Hello Priya, your photos from *Priya and Arun Wedding* are ready')).toBe(true);
+    expect(text).toContain('*Username:* ```priya-k7m2qx```\n*Password:* ```ab2c-de3f-gh4j```');
     expect(text).toContain('up to 200 photos');
-    expect(text.endsWith('– Lens & Light')).toBe(true);
+    expect(text.endsWith('— *Lens & Light*')).toBe(true);
+  });
+
+  it('keeps the gallery link on its own line, outside any formatting', () => {
+    const lines = invitationText(invite).split('\n');
+    expect(lines).toContain(invite.galleryUrl);
+  });
+
+  it('does not bold text that has its own asterisks', () => {
+    const text = invitationText({ ...invite, eventTitle: 'Asha *& Ravi', studioName: '' });
+    expect(text).toContain('from Asha *& Ravi are ready');
+    expect(text.endsWith('instead of forwarding this message.')).toBe(true);
   });
 
   it('opens the client chat when the number is known, and encodes the text safely', () => {
