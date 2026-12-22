@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SkeletonPage } from '../components/Skeletons';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormMessage } from '../components/Form';
@@ -180,7 +181,7 @@ export function BillingPage() {
     }
   }
 
-  if (!info) return <p className="muted">{error || 'Loading billing…'}</p>;
+  if (!info) return error ? <FormMessage error={error} /> : <SkeletonPage label="Loading billing…" side={false} />;
 
   const headline: Record<BillingInfo['state'], string> = {
     trial: `Free trial · ends ${day(info.until)}`,

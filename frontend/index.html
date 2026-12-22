@@ -22,9 +22,20 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="PickSnap: Every wedding, shared. Every favourite, picked." />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Shown until the app's code arrives (React replaces it); matches the in-app loader. -->
+    <style>
+      .boot { min-height: 100vh; display: grid; place-items: center; background: #f7f4f0; }
+      .boot svg { overflow: visible; }
+      @media (prefers-reduced-motion: no-preference) {
+        .boot { animation: boot-in 0.3s 0.3s both; }
+        .boot circle { transform-origin: 40px 40px; animation: boot-dot 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite alternate; }
+      }
+      @keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes boot-dot { from { transform: scale(1); } to { transform: scale(0.82); } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading PickSnap"><svg width="56" height="56" viewBox="6 6 68 68" aria-hidden="true"><g fill="none" stroke="#0e0a08" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 28V16a6 6 0 0 1 6-6h12"/><path d="M52 10h12a6 6 0 0 1 6 6v12"/><path d="M70 52v12a6 6 0 0 1-6 6H52"/><path d="M28 70H16a6 6 0 0 1-6-6V52"/></g><circle cx="40" cy="40" r="11" fill="#a3806a"/></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

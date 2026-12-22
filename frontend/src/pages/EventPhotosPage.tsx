@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { FormMessage } from '../components/Form';
 import { NotFoundPanel } from '../components/StatusScreens';
+import { SkeletonPhotos } from '../components/Skeletons';
 import { useCloseOnBack } from '../components/useCloseOnBack';
 
 /** One photo on this page, from either the photo list or the client's selection. */
@@ -248,7 +249,7 @@ export function EventPhotosPage() {
         </div>
       )}
 
-      {tiles === null && !error && <p className="muted">Loading photos…</p>}
+      {tiles === null && !error && <SkeletonPhotos />}
       {tiles !== null && shown.length === 0 && (
         <div className="empty"><p>{tab === 'chosen' ? 'The client has not chosen any photos yet.' : 'No photos here.'}</p></div>
       )}
