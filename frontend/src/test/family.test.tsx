@@ -38,9 +38,9 @@ describe('messages', () => {
       helperName: 'Ravi Uncle', mainName: 'Priya Rao', eventTitle: 'Wedding', galleryUrl: 'https://picksnap.in/gallery/login?u=ravi-1',
       username: 'ravi-1', password: 'Abcd-1234', studioName: 'Lens',
     });
-    expect(text).toContain('Hello Ravi, Priya would like your help choosing photos from Wedding.');
+    expect(text).toContain('Hello Ravi, Priya would like your help choosing photos from *Wedding*.');
     expect(text).toContain('Priya will see your picks and send the final selection.');
-    expect(text).toContain('Password: Abcd-1234');
+    expect(text).toContain('*Password:* ```Abcd-1234```');
   });
 });
 

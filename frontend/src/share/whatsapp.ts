@@ -1,5 +1,25 @@
 /** WhatsApp "click to chat" links: open WhatsApp with the gallery invitation typed in. */
 
+/*
+ * The messages use WhatsApp's own formatting: *bold* for names and labels, ```monospace``` for
+ * the login so it is easy to read and copy exactly, a numbered list for the steps and a
+ * "> " quote for the side note. Links stay on a line of their own, never inside formatting,
+ * so WhatsApp keeps them tappable.
+ */
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
+
+/** *bold*, unless the text has its own asterisks (WhatsApp would pair them up wrongly). */
+export function bold(text: string): string {
+  const t = text.trim();
+  return t && !t.includes('*') ? `*${t}*` : t;
+}
+
+/** Monospace, so a username or password reads and copies exactly. */
+const code = (text: string) => (text && !text.includes('`') ? `\`\`\`${text}\`\`\`` : text);
+
+const signOff = (studioName: string) => (studioName.trim() ? `— ${bold(studioName)}` : '');
+
 export interface Invitation {
   clientName: string;
   studioName: string;
@@ -11,21 +31,26 @@ export interface Invitation {
 }
 
 export function invitationText(i: Invitation): string {
-  const firstName = i.clientName.trim().split(/\s+/)[0] || i.clientName;
   const limit = i.selectionLimit ? `You can choose up to ${i.selectionLimit} photos. ` : '';
   return [
-    `Hello ${firstName}, your photos from ${i.eventTitle} are ready to choose.`,
+    `Hello ${firstName(i.clientName)}, your photos from ${bold(i.eventTitle)} are ready to choose.`,
     '',
-    `Open the gallery, tap ♡ on the photos you want printed, and press Submit when you are done. ${limit}Your choices save as you go.`,
+    '1. Open the gallery',
+    '2. Tap ♡ on the photos you want printed',
+    '3. Press *Submit* when you are done',
     '',
-    `Gallery: ${i.galleryUrl}`,
-    `Username: ${i.username}`,
-    `Password: ${i.password}`,
+    `${limit}Your choices save as you go.`,
     '',
-    'Want family to help choose? Tap “Invite family” in the gallery instead of forwarding this message.',
+    '*Gallery*',
+    i.galleryUrl,
     '',
-    `– ${i.studioName}`,
-  ].join('\n');
+    `*Username:* ${code(i.username)}`,
+    `*Password:* ${code(i.password)}`,
+    '',
+    '> Want family to help choose? Tap “Invite family” in the gallery instead of forwarding this message.',
+    '',
+    signOff(i.studioName),
+  ].join('\n').trimEnd();
 }
 
 export interface FamilyInvitation {
@@ -40,18 +65,20 @@ export interface FamilyInvitation {
 
 /** Sent by the main client to a relative they invite to help choose. */
 export function familyInvitationText(i: FamilyInvitation): string {
-  const first = (name: string) => name.trim().split(/\s+/)[0] || name;
+  const main = firstName(i.mainName);
   return [
-    `Hello ${first(i.helperName)}, ${first(i.mainName)} would like your help choosing photos from ${i.eventTitle}.`,
+    `Hello ${firstName(i.helperName)}, ${main} would like your help choosing photos from ${bold(i.eventTitle)}.`,
     '',
-    `Open the gallery and tap ♡ on the photos you like. ${first(i.mainName)} will see your picks and send the final selection.`,
+    `Open the gallery and tap ♡ on the photos you like. ${main} will see your picks and send the final selection.`,
     '',
-    `Gallery: ${i.galleryUrl}`,
-    `Username: ${i.username}`,
-    `Password: ${i.password}`,
+    '*Gallery*',
+    i.galleryUrl,
     '',
-    `– ${i.studioName}`,
-  ].join('\n');
+    `*Username:* ${code(i.username)}`,
+    `*Password:* ${code(i.password)}`,
+    '',
+    signOff(i.studioName),
+  ].join('\n').trimEnd();
 }
 
 export interface Reminder {
@@ -69,24 +96,27 @@ export interface Reminder {
 /** A reminder for a client who has not submitted. The password was in the first message and
  * the server keeps only a hash of it, so the reminder points back to that message. */
 export function reminderText(r: Reminder): string {
-  const firstName = r.clientName.trim().split(/\s+/)[0] || r.clientName;
   const chosen = r.selected
-    ? ` You have chosen ${r.selected}${r.selectionLimit ? ` of ${r.selectionLimit}` : ''} so far; your choices are saved.`
+    ? `You have chosen ${r.selected}${r.selectionLimit ? ` of ${r.selectionLimit}` : ''} so far; your choices are saved.`
     : '';
   const closes = r.closesOn
-    ? ` The gallery closes after ${new Date(`${r.closesOn}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, so please submit by then.`
+    ? `*The gallery closes after ${new Date(`${r.closesOn}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}*, so please submit by then.`
     : '';
   return [
-    `Hello ${firstName}, a gentle reminder to choose your photos from ${r.eventTitle}.${chosen}${closes}`,
+    `Hello ${firstName(r.clientName)}, a gentle reminder to choose your photos from ${bold(r.eventTitle)}.`,
+    ...(chosen || closes ? ['', [chosen, closes].filter(Boolean).join(' ')] : []),
     '',
-    'Open the gallery, tap ♡ on the photos you want printed, and press Submit when you are done.',
+    'Open the gallery, tap ♡ on the photos you want printed, and press *Submit* when you are done.',
     '',
-    `Gallery: ${r.galleryUrl}`,
-    `Username: ${r.username}`,
-    'Use the password from our earlier message. If you cannot find it, reply here and we will send a new one.',
+    '*Gallery*',
+    r.galleryUrl,
     '',
-    `– ${r.studioName}`,
-  ].join('\n');
+    `*Username:* ${code(r.username)}`,
+    '',
+    '> Use the password from our earlier message. If you cannot find it, reply here and we will send a new one.',
+    '',
+    signOff(r.studioName),
+  ].join('\n').trimEnd();
 }
 
 /**

@@ -20,10 +20,10 @@ describe('the reminder message', () => {
       clientName: 'Priya Rao', studioName: 'Lens and Light', eventTitle: 'Wedding', galleryUrl: 'https://picksnap.in/gallery/login?u=p',
       username: 'p', selected: 12, selectionLimit: 200, closesOn: '2026-12-05',
     });
-    expect(text).toContain('Hello Priya, a gentle reminder to choose your photos from Wedding.');
+    expect(text).toContain('Hello Priya, a gentle reminder to choose your photos from *Wedding*.');
     expect(text).toContain('You have chosen 12 of 200 so far');
-    expect(text).toContain('closes after 5 December');
-    expect(text).toContain('Username: p');
+    expect(text).toContain('*The gallery closes after 5 December*');
+    expect(text).toContain('*Username:* ```p```');
     expect(text).toContain('password from our earlier message');
     expect(text).not.toMatch(/Password:/);
   });
