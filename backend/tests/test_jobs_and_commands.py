@@ -129,6 +129,23 @@ def test_app_shell_is_served_from_the_build_folder(settings, tmp_path):
     assert b"PickSnap" in b"".join(response.streaming_content)
 
 
+def test_gallery_links_get_the_client_facing_link_preview(settings, tmp_path):
+    # Every string the swap looks for, as frontend/index.html has it (a frontend test checks
+    # that index.html still contains them).
+    tags = "".join(f'<meta content="{old}" />' for old in core_views.GALLERY_PREVIEW)
+    (tmp_path / "index.html").write_text(f"<!doctype html><head>{tags}</head>")
+    settings.FRONTEND_DIST = tmp_path
+
+    gallery = core_views.spa(RequestFactory().get("/gallery/login?u=priya-k7m2qx")).content.decode()
+    for old, new in core_views.GALLERY_PREVIEW.items():
+        assert old not in gallery and new in gallery
+    assert "Your photos are ready to choose" in gallery
+    assert "/static/og-gallery.jpg" in gallery
+
+    studio = b"".join(core_views.spa(RequestFactory().get("/events")).streaming_content).decode()
+    assert "/static/og-image.png" in studio and "og-gallery" not in studio
+
+
 def test_app_shell_is_a_404_when_the_app_was_not_built(settings, tmp_path):
     settings.FRONTEND_DIST = tmp_path
     with pytest.raises(Http404):
