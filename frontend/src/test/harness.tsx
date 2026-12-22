@@ -2,9 +2,9 @@
  * Helpers for tests that run the real app against a fake server: `mockApi` answers
  * /api/v1 requests from a table and records them, `renderApp` mounts the whole app at a path.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import App from '../App';
 import { AuthProvider } from '../auth/AuthContext';
 
@@ -94,6 +94,16 @@ export function typeInto(label: string | RegExp, value: string) {
 
 export function press(name: string | RegExp) {
   fireEvent.click(screen.getByRole('button', { name }));
+}
+
+/** Answers PickSnap's confirmation dialog by pressing one of its buttons; returns its text. */
+export async function answerConfirm(button: string | RegExp, typed?: string): Promise<string> {
+  const dialog = await screen.findByRole('alertdialog');
+  const text = dialog.textContent ?? '';
+  if (typed !== undefined) fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: typed } });
+  fireEvent.click(within(dialog).getByRole('button', { name: button }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  return text;
 }
 
 export const billing = {

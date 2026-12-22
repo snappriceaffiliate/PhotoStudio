@@ -3,6 +3,7 @@ import { SkeletonPage } from '../components/Skeletons';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormMessage } from '../components/Form';
+import { useConfirm } from '../components/ConfirmDialog';
 import { BRAND_NAME, CONTACT_EMAIL } from '../components/Brand';
 
 interface PlanInfo {
@@ -78,6 +79,7 @@ function loadCheckout(): Promise<void> {
 }
 
 export function BillingPage() {
+  const confirm = useConfirm();
   const { user, refresh } = useAuth();
   const [info, setInfo] = useState<BillingInfo | null>(null);
   const [error, setError] = useState('');
@@ -168,7 +170,7 @@ export function BillingPage() {
   }
 
   async function cancel() {
-    if (!window.confirm('Cancel your plan? It stays active until the end of the period you have paid for.')) return;
+    if (!(await confirm({ title: 'Cancel your plan?', message: 'It stays active until the end of the period you have paid for.', confirmLabel: 'Cancel plan', cancelLabel: 'Keep plan', danger: true }))) return;
     setBusy('cancel');
     try {
       await api('/billing/cancel', { method: 'POST' });

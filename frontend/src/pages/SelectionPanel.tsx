@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { deleteEventAfterConfirm } from './eventActions';
+import { useConfirm } from '../components/ConfirmDialog';
 import { useCloseOnBack } from '../components/useCloseOnBack';
 
 const PREVIEW_COUNT = 10;
@@ -133,13 +134,14 @@ export function ArchivePanel({ eventId, title, status, onChanged, onDeleted }: {
   onChanged: () => void;
   onDeleted: () => void;
 }) {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const [error, setError] = useState('');
 
   async function remove() {
     setError('');
     try {
-      if (await deleteEventAfterConfirm({ id: eventId, title })) onDeleted();
+      if (await deleteEventAfterConfirm({ id: eventId, title }, confirm)) onDeleted();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not delete the event.');
     }
@@ -147,10 +149,15 @@ export function ArchivePanel({ eventId, title, status, onChanged, onDeleted }: {
   const archived = status === 'archived';
 
   async function toggle() {
-    const question = archived
-      ? 'Reopen this event? The client gallery opens again.'
-      : 'Archive this event? The client gallery closes now, and the photo previews are deleted after 90 days. The selection list is kept.';
-    if (!window.confirm(question)) return;
+    const ok = await confirm(archived
+      ? { title: 'Reopen this event?', message: 'The client gallery opens again.', confirmLabel: 'Reopen event' }
+      : {
+          title: 'Archive this event?',
+          message: 'The client gallery closes now, and the photo previews are deleted after 90 days. The selection list is kept.',
+          confirmLabel: 'Archive event',
+          danger: true,
+        });
+    if (!ok) return;
     setError('');
     try {
       await api(`/events/${eventId}/${archived ? 'unarchive' : 'archive'}`, { method: 'POST' });

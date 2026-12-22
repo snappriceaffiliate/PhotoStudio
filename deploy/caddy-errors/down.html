@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="15">
+<meta name="robots" content="noindex">
+<title>Back in a moment · PickSnap</title>
+<!-- Shown by Caddy when the app does not answer (a deploy, a restart). Standalone: the app's
+     files may be unavailable too, so everything is inline. Reloads itself every 15 seconds. -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; padding: 24px; background: #f7f4f0; color: #0e0a08;
+    font: 16px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { width: min(440px, 100%); text-align: center; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 22px; font-weight: 500; letter-spacing: -0.03em; color: #0e0a08; text-decoration: none; }
+  .top { margin-bottom: 44px; }
+  .brand em { color: #6b4f3c; font-style: italic; font-weight: 400; }
+  .frame { display: block; width: 112px; height: 112px; margin: 0 auto 28px; overflow: visible; }
+  .c { animation: breathe 1.6s cubic-bezier(.2,.7,.2,1) infinite alternate; }
+  .c1 { --dx: -3px; --dy: -3px; } .c2 { --dx: 3px; --dy: -3px; } .c3 { --dx: 3px; --dy: 3px; } .c4 { --dx: -3px; --dy: 3px; }
+  .dot { transform-origin: 40px 40px; animation: pulse 1.6s ease-in-out infinite alternate; }
+  @keyframes breathe { to { transform: translate(var(--dx), var(--dy)); } }
+  @keyframes pulse { to { transform: scale(.8); } }
+  .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6b4f3c; }
+  h1 { margin: 0 0 12px; font-size: clamp(30px, 7vw, 40px); line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; }
+  p { margin: 0 0 28px; color: #5f5249; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 999px;
+    background: #0e0a08; color: #fff; font-weight: 600; text-decoration: none; }
+  .btn:hover { background: #2a211b; }
+  .btn:focus-visible, .brand:focus-visible { outline: 3px solid #a3806a; outline-offset: 3px; }
+  .note { margin-top: 28px; font-size: 14px; color: #8a7a6e; }
+  .note a { color: #6b4f3c; }
+  @media (prefers-reduced-motion: reduce) { .c, .dot { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="brand" href="/" aria-label="PickSnap home">
+    <svg width="28" height="28" viewBox="6 6 68 68" aria-hidden="true">
+      <g fill="none" stroke="#0e0a08" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 28V16a6 6 0 0 1 6-6h12"/><path d="M52 10h12a6 6 0 0 1 6 6v12"/>
+        <path d="M70 52v12a6 6 0 0 1-6 6H52"/><path d="M28 70H16a6 6 0 0 1-6-6V52"/>
+      </g>
+      <circle cx="40" cy="40" r="11" fill="#a3806a"/>
+    </svg>
+    <span>pick<em>snap</em></span>
+  </a></div>
+  <svg class="frame" viewBox="0 0 80 80" aria-hidden="true">
+    <g fill="none" stroke="#0e0a08" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path class="c c1" d="M10 28V16a6 6 0 0 1 6-6h12"/><path class="c c2" d="M52 10h12a6 6 0 0 1 6 6v12"/>
+      <path class="c c3" d="M70 52v12a6 6 0 0 1-6 6H52"/><path class="c c4" d="M28 70H16a6 6 0 0 1-6-6V52"/>
+    </g>
+    <circle class="dot" cx="40" cy="40" r="10" fill="#a3806a"/>
+  </svg>
+  <p class="eyebrow">Refocusing</p>
+  <h1>Back in a moment</h1>
+  <p>PickSnap is updating or restarting. Your photos and selections are safe. This page tries again by itself every few seconds.</p>
+  <a class="btn" href="">Try again now</a>
+  <p class="note">Still not working after a few minutes? Write to <a href="mailto:contact@picksnap.in">contact@picksnap.in</a></p>
+</main>
+</body>
+</html>

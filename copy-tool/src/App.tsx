@@ -7,13 +7,14 @@ import { buildPlan, suggestFolder, type Plan } from './plan.ts';
 import { formatBytes } from './report.ts';
 import { eventIdFromAddress, loadEventSelection, NotSignedInError, type EventSelection } from './source.ts';
 
-function LogoMark({ size = 34 }: { size?: number }) {
+function LogoMark({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="9" fill="var(--primary)" />
-      <path d="M8 12V9a1 1 0 0 1 1-1h3M20 8h3a1 1 0 0 1 1 1v3M24 20v3a1 1 0 0 1-1 1h-3M12 24H9a1 1 0 0 1-1-1v-3"
-        stroke="var(--on-primary)" strokeWidth="2" strokeLinecap="round" fill="none" />
-      <path d="M16 21.2s-5-3-5-6.4a2.8 2.8 0 0 1 5-1.7 2.8 2.8 0 0 1 5 1.7c0 3.4-5 6.4-5 6.4Z" fill="var(--marigold)" />
+    <svg width={size} height={size} viewBox="6 6 68 68" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 28V16a6 6 0 0 1 6-6h12" /><path d="M52 10h12a6 6 0 0 1 6 6v12" />
+        <path d="M70 52v12a6 6 0 0 1-6 6H52" /><path d="M28 70H16a6 6 0 0 1-6-6V52" />
+      </g>
+      <circle cx="40" cy="40" r="11" fill="var(--taupe)" />
     </svg>
   );
 }
@@ -180,10 +181,14 @@ export default function App({
 
   return (
     <main className="shell">
-      <header className="top">
+      <a className="brand" href="/" aria-label="PickSnap home">
         <LogoMark />
+        <span className="brand-word" aria-hidden="true">pick<em>snap</em></span>
+      </a>
+      <header className="top">
         <div>
-          <h1>Copy tool</h1>
+          <p className="eyebrow">Copy tool</p>
+          <h1>Copy the chosen photos</h1>
           <p className="lead">Copy the photos your client chose into a new folder, straight from your original folder.</p>
         </div>
       </header>

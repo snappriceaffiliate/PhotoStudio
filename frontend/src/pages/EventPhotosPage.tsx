@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { FormMessage } from '../components/Form';
+import { useConfirm } from '../components/ConfirmDialog';
 import { NotFoundPanel } from '../components/StatusScreens';
 import { SkeletonPhotos } from '../components/Skeletons';
 import { useCloseOnBack } from '../components/useCloseOnBack';
@@ -78,6 +79,7 @@ function sortChosen(tiles: Tile[], sort: string): Tile[] {
 
 /** Every photo of an event, or every photo the client chose: sort them, look at them, delete some. */
 export function EventPhotosPage() {
+  const confirm = useConfirm();
   const { eventId } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'chosen' ? 'chosen' : 'all';
@@ -160,7 +162,8 @@ export function EventPhotosPage() {
       `Delete ${ids.length} ${ids.length === 1 ? 'photo' : 'photos'}? The client will no longer see ${ids.length === 1 ? 'it' : 'them'}.` +
       (chosen ? ` ${chosen} of them ${chosen === 1 ? 'was' : 'were'} chosen by the client and will be removed from the selection.` : '') +
       ' Your original photos on your computer are not touched. This cannot be undone.';
-    if (!window.confirm(question)) return;
+    const label = `Delete ${ids.length === 1 ? 'photo' : 'photos'}`;
+    if (!(await confirm({ title: `${label}?`, message: question, confirmLabel: label, danger: true }))) return;
     setBusy(true);
     setError('');
     setNotice('');

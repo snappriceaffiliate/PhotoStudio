@@ -7,6 +7,7 @@ import { SkeletonCards } from '../components/Skeletons';
 import { PhotosIcon } from '../components/Brand';
 import { STATUS_LABELS } from './EventPage';
 import { deleteEventAfterConfirm } from './eventActions';
+import { useConfirm } from '../components/ConfirmDialog';
 import { SettingsSection } from '../components/SettingsSection';
 
 interface EventItem {
@@ -50,6 +51,7 @@ const FILTERS: { key: string; label: string; test: (e: EventItem) => boolean }[]
 ];
 
 export function EventsPage() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const { items, error, reload } = useList<EventItem>('/events');
   const [filter, setFilter] = useState('all');
@@ -64,7 +66,7 @@ export function EventsPage() {
   async function remove(event: EventItem) {
     setDeleteError('');
     try {
-      if (await deleteEventAfterConfirm(event)) reload();
+      if (await deleteEventAfterConfirm(event, confirm)) reload();
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : 'Could not delete the event.');
     }
@@ -186,6 +188,7 @@ const initials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 
 export function StaffPage() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const { items, error, reload } = useList<StaffMember>('/staff');
   const [form, setForm] = useState({ full_name: '', email: '' });
@@ -198,7 +201,7 @@ export function StaffPage() {
   });
 
   async function remove(member: StaffMember) {
-    if (!window.confirm(`Remove ${member.full_name}? They will lose access straight away.`)) return;
+    if (!(await confirm({ title: `Remove ${member.full_name}?`, message: 'They will lose access straight away.', confirmLabel: 'Remove', danger: true }))) return;
     await api(`/staff/${member.id}`, { method: 'DELETE' });
     setNotice(`${member.full_name} no longer has access.`);
     reload();
