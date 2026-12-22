@@ -3,6 +3,7 @@ import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import type { User } from '../auth/types';
 import { Field, FormMessage, useSubmit } from '../components/Form';
+import { SettingsSection } from '../components/SettingsSection';
 
 interface Profile {
   name: string;
@@ -63,13 +64,9 @@ function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable
   });
 
   return (
-    <section className="panel">
-      <h2>Studio profile</h2>
-      <p className="muted">
-        {editable
-          ? 'Clients see your WhatsApp number, email, city, website and Instagram at the bottom of their gallery. Your street address and PIN code stay private.'
-          : 'Only the studio owner can change these details.'}
-      </p>
+    <SettingsSection split icon="studio" title="Studio profile" description={editable
+      ? 'Clients see your WhatsApp number, email, city, website and Instagram at the bottom of their gallery. Your street address and PIN code stay private.'
+      : 'Only the studio owner can change these details.'}>
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} success={saved} />
         <fieldset disabled={!editable || busy} className="plain-fieldset">
@@ -91,7 +88,7 @@ function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable
         </fieldset>
         {editable && <div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save studio profile'}</button></div>}
       </form>
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -104,8 +101,7 @@ function AccountForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
     await onSaved();
   });
   return (
-    <section className="panel">
-      <h2>Your account</h2>
+    <SettingsSection split icon="person" title="Your account" description="Your name as your team and clients see it.">
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} success={saved} />
         <div className="row">
@@ -115,7 +111,7 @@ function AccountForm({ user, onSaved }: { user: User; onSaved: () => Promise<voi
         </div>
         <div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save name'}</button></div>
       </form>
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -136,8 +132,7 @@ function PasswordForm() {
     setSaved('Password changed. Other devices will need to log in again.');
   });
   return (
-    <section className="panel">
-      <h2>Change password</h2>
+    <SettingsSection split icon="lock" title="Change password" description="After you change it, other devices need to log in again.">
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} success={saved} />
         <div className="row">
@@ -151,6 +146,6 @@ function PasswordForm() {
         </div>
         <div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button></div>
       </form>
-    </section>
+    </SettingsSection>
   );
 }

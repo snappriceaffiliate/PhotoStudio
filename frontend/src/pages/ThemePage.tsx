@@ -6,6 +6,7 @@ import { brandStyle, contrastWithWhite, isHexColour, logoClass, makeLogo, MIN_CO
 import { BRAND_NAME, HeartIcon } from '../components/Brand';
 import { FormMessage } from '../components/Form';
 import { Loading } from '../components/Layouts';
+import { SettingsSection } from '../components/SettingsSection';
 
 interface Branding {
   studio_name: string;
@@ -112,9 +113,7 @@ export function ThemePage() {
 
       <div className="branding-layout">
         <div>
-          <section className="panel">
-            <h2>Logo</h2>
-            <p className="muted">PNG with a transparent background works best. We shrink it to a small file in your browser.</p>
+          <SettingsSection icon="image" title="Logo" description="PNG with a transparent background works best. We shrink it to a small file in your browser.">
             <div className="logo-drop">
               {branding.logo_url && !logoBroken ? (
                 <img className={branding.logo_tone === 'light' ? 'on-dark' : undefined} src={branding.logo_url}
@@ -134,11 +133,9 @@ export function ThemePage() {
                 <button type="button" className="secondary" disabled={busy !== ''} onClick={removeLogo}>Remove</button>
               )}
             </div>
-          </section>
+          </SettingsSection>
 
-          <section className="panel">
-            <h2>Theme colour</h2>
-            <p className="muted">Used for buttons and links in your galleries. Hearts stay marigold so choosing always looks the same.</p>
+          <SettingsSection icon="palette" title="Theme colour" description="Used for buttons and links in your galleries. Hearts stay brown so choosing always looks the same.">
             <div className="swatches" role="group" aria-label="Suggested colours">
               {SWATCHES.map((s) => (
                 <button
@@ -176,15 +173,14 @@ export function ThemePage() {
                 <button type="button" className="link" disabled={busy !== ''} onClick={() => saveColour(null)}>Reset to {BRAND_NAME} black</button>
               )}
             </div>
-          </section>
+          </SettingsSection>
         </div>
 
-        <section className="panel" aria-labelledby="preview-title">
-          <h2 id="preview-title">What clients see</h2>
+        <SettingsSection icon="eye" title="What clients see" id="preview-title" description="A live preview of your gallery cover and choose bar.">
           <div className="brand-preview branded" style={brandStyle(valid && readable ? colour : branding.accent_color)}>
             <div className="brand-preview-cover">
               {branding.logo_url ? <img className={logoClass(branding.logo_tone)} src={branding.logo_url} alt="" /> : <p className="brand">{branding.studio_name}</p>}
-              <strong>Priya and Arun Wedding</strong>
+              <strong className="preview-title">Priya and Arun Wedding</strong>
               <span>1,240 photos · choose up to 200</span>
               <span className="preview-button">Start choosing</span>
             </div>
@@ -195,7 +191,7 @@ export function ThemePage() {
             </div>
             <p className="brand-preview-foot">Made with {BRAND_NAME}</p>
           </div>
-        </section>
+        </SettingsSection>
       </div>
     </>
   );

@@ -6,7 +6,7 @@ export function SettingsPage() {
   const { user } = useAuth();
   return (
     <>
-      <div className="page-header">
+      <div className="page-header settings-header">
         <h1>Settings</h1>
       </div>
       <nav className="tabs settings-tabs" aria-label="Settings">
