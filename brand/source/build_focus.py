@@ -143,6 +143,24 @@ og = (
     f"<div style='color:#d8cdc3;font-size:28px'>Client photo selection for Indian wedding studios</div></div>"
 )
 shot(og, 1200, 630, social / "og-image-1200x630.png")
+# Gallery links go to couples and family, so they get their own preview: a wedding photo
+# and an invitation, with no studio or event names (the login page never confirms that a
+# username exists, so the preview cannot depend on it either).
+photo = ROOT / "frontend" / "src" / "assets" / "home" / "couple-lights-1400.webp"
+og_gallery = (
+    f"<div style='width:1200px;height:630px;display:grid;grid-template-columns:520px 1fr;background:{INK}'>"
+    f"<div style='background:url({photo.as_uri()}) center 30%/cover'></div>"
+    "<div style='box-sizing:border-box;padding:72px 72px 66px;display:flex;flex-direction:column;"
+    "justify-content:space-between'>"
+    + logo(52, WHITE, SNAP_ON_DARK, WHITE)
+    + f"<div><div style='color:{SNAP_ON_DARK};font-size:20px;font-weight:600;letter-spacing:0.16em;"
+    "text-transform:uppercase;margin-bottom:22px'>Private gallery</div>"
+    f"<div style='color:{WHITE};font-size:58px;font-weight:400;letter-spacing:-0.035em;line-height:1.08'>"
+    "Your photos are ready.<br><em style='color:" + SNAP_ON_DARK + "'>Pick your favourites.</em></div></div>"
+    "<div style='color:#d8cdc3;font-size:24px;line-height:1.4'>Sign in with the username and password "
+    "from your studio.</div></div></div>"
+)
+shot(og_gallery, 1200, 630, social / "og-gallery-1200x630.png")
 cover = (
     f"<div style='width:1500px;height:500px;background:{INK};display:grid;place-items:center'>"
     + logo(110, WHITE, SNAP_ON_DARK, WHITE) + "</div>"
@@ -154,5 +172,8 @@ for f in ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", 
           "icon-maskable-512.png"):
     shutil.copy(web / f, public / f)
 shutil.copy(social / "og-image-1200x630.png", public / "og-image.png")
+# WhatsApp skips preview images over about 300 KB, so the photo preview goes out as JPEG.
+with Image.open(social / "og-gallery-1200x630.png") as im:
+    im.convert("RGB").save(public / "og-gallery.jpg", quality=84, optimize=True, progressive=True)
 shutil.rmtree(tmp)
 print("brand files written")
