@@ -14,11 +14,13 @@ import { EventsPage, StaffPage } from './pages/StudioPages';
 
 // The Sprint 0 spike page is only bundled into development builds.
 const SpikePage = import.meta.env.DEV ? lazy(() => import('./spike/SpikePage')) : null;
+// The public home page is only loaded by visitors who are not logged in.
+const HomePage = lazy(() => import('./pages/HomePage'));
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/events" replace />} />
+      <Route path="/" element={<GuestOnly><Suspense fallback={<Loading />}><HomePage /></Suspense></GuestOnly>} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />

@@ -1,55 +1,84 @@
 /**
- * Brand mark and shared icons. The mark is a photo whose horizon is a tick: the moment a client
- * chooses a photo. The files for print, web and social media are in brand/ at the repo root.
+ * Brand mark and shared icons. The mark is a camera viewfinder: four corner brackets that snap
+ * onto a warm dot, the moment a photo is in focus and picked. On screen it plays once when it
+ * appears and again on hover (GSAP), and stays still for people who turn motion off.
+ * The files for print, web and social media are in brand/ at the repo root.
  * Product name lives in one place: BRAND_NAME.
  */
-import { useId } from 'react';
-import { LOGO_HEIGHT, LOGO_WIDTH, PICK_PATH, SNAP_PATH, TEXT_BASELINE, TEXT_X } from './logoPaths';
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { whenMotionAllowed } from './motion';
+
+gsap.registerPlugin(useGSAP);
 
 export const BRAND_NAME = 'PickSnap';
 
 /** Where studios reach PickSnap for help, billing questions and feedback. */
 export const CONTACT_EMAIL = 'contact@picksnap.in';
 
-/** The icon's shapes in its own 6..74 box; the colours are fixed brand colours. */
+const TAUPE = '#a3806a';
+// Each bracket and the direction it slides in from.
+const CORNERS: { d: string; x: number; y: number }[] = [
+  { d: 'M10 28V16a6 6 0 0 1 6-6h12', x: -9, y: -9 },
+  { d: 'M52 10h12a6 6 0 0 1 6 6v12', x: 9, y: -9 },
+  { d: 'M70 52v12a6 6 0 0 1-6 6H52', x: 9, y: 9 },
+  { d: 'M28 70H16a6 6 0 0 1-6-6V52', x: -9, y: 9 },
+];
+
 function MarkShapes() {
-  const clip = useId();
   return (
     <>
-      <defs>
-        <clipPath id={clip}><rect x="6" y="6" width="68" height="68" rx="16" /></clipPath>
-      </defs>
-      <rect x="6" y="6" width="68" height="68" rx="16" fill="#3b2f8f" />
-      <circle cx="54" cy="22" r="7" fill="#ffd9a0" />
-      <path d="M0 40L30 62L80 18V80H0Z" fill="#ff6b5a" clipPath={`url(#${clip})`} />
+      <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+        {CORNERS.map((c) => <path key={c.d} className="mark-corner" d={c.d} />)}
+      </g>
+      <circle className="mark-dot" cx="40" cy="40" r="11" fill={TAUPE} />
     </>
   );
 }
 
-export function LogoMark({ size = 32 }: { size?: number }) {
+/** Snap the brackets in and pop the dot: on first show, and on hover of the logo. */
+function useSnap(animate: boolean) {
+  const scope = useRef<HTMLSpanElement>(null);
+  useGSAP(() => {
+    if (!animate) return;
+    return whenMotionAllowed(() => {
+      const corners = gsap.utils.toArray<SVGPathElement>('.mark-corner', scope.current);
+      const dot = scope.current?.querySelector('.mark-dot');
+      const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
+      tl.from(corners, { x: (i) => CORNERS[i].x, y: (i) => CORNERS[i].y, opacity: 0, duration: 0.6, stagger: 0.04 })
+        .from(dot ?? [], { scale: 0, transformOrigin: '50% 50%', duration: 0.4, ease: 'back.out(3)' }, '-=0.2');
+      const replay = () => { if (!tl.isActive()) tl.restart(); };
+      const host = scope.current?.closest('a, .logo') ?? scope.current;
+      host?.addEventListener('mouseenter', replay);
+      return () => host?.removeEventListener('mouseenter', replay);
+    });
+  }, { scope, dependencies: [animate] });
+  return scope;
+}
+
+export function LogoMark({ size = 32, animate = false }: { size?: number; animate?: boolean }) {
+  const scope = useSnap(animate);
   return (
-    <svg width={size} height={size} viewBox="6 6 68 68" aria-hidden="true" focusable="false">
-      <MarkShapes />
-    </svg>
+    <span ref={scope} className="logo-mark" style={{ display: 'inline-flex' }}>
+      <svg width={size} height={size} viewBox="6 6 68 68" aria-hidden="true" focusable="false">
+        <MarkShapes />
+      </svg>
+    </span>
   );
 }
 
-/** The icon and the name on one line; `size` is the icon's height. */
-export function Logo({ size = 32, withName = true }: { size?: number; withName?: boolean }) {
-  if (!withName) {
-    return <span className="logo"><LogoMark size={size} /></span>;
-  }
-  const iconScale = LOGO_HEIGHT / 68;
+/** The mark and the name on one line; `size` is the mark's height. */
+export function Logo({ size = 32, withName = true, animate = true, onDark = false }:
+  { size?: number; withName?: boolean; animate?: boolean; onDark?: boolean }) {
   return (
-    <span className="logo">
-      <svg width={(size * LOGO_WIDTH) / LOGO_HEIGHT} height={size} viewBox={`0 0 ${LOGO_WIDTH} ${LOGO_HEIGHT}`}
-        role="img" aria-label={BRAND_NAME}>
-        <g transform={`scale(${iconScale}) translate(-6 -6)`}><MarkShapes /></g>
-        <g transform={`translate(${TEXT_X} ${TEXT_BASELINE})`}>
-          <path className="logo-pick" d={PICK_PATH} />
-          <path className="logo-snap" d={SNAP_PATH} />
-        </g>
-      </svg>
+    <span className={onDark ? 'logo on-dark' : 'logo'} {...(withName ? { role: 'img', 'aria-label': BRAND_NAME } : {})}>
+      <LogoMark size={size} animate={animate} />
+      {withName && (
+        <span className="logo-word" aria-hidden="true" style={{ fontSize: Math.round(size * 0.82) }}>
+          pick<em>snap</em>
+        </span>
+      )}
     </span>
   );
 }

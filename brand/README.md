@@ -1,28 +1,30 @@
 # PickSnap logo
 
-The logo is the **tick horizon** icon (a photo whose horizon is a tick) beside the name
-**picksnap** in Sora SemiBold. The lettering is converted to shapes, so no font needs to be
-installed to use the SVG or PNG files.
+The logo is the **Focus** mark: four camera-viewfinder corners around a warm taupe dot, the
+moment a photo is in focus and picked. Beside it is the name **pick*snap*** in DM Sans, with
+"snap" in italic. On the website the mark animates: the corners slide in and snap onto the dot
+when a page opens and on hover. It stays still for people who turn motion off.
 
 ## Colours
 
 | Name | Hex | Used for |
 | --- | --- | --- |
-| Indigo | `#3b2f8f` | Icon sky, "snap" on light backgrounds |
-| Coral | `#ff6b5a` | Icon tick horizon, "snap" on dark backgrounds |
-| Sun | `#ffd9a0` | Icon sun |
-| Ink | `#1c1a17` | "pick", one-colour logo |
-| White | `#ffffff` | "pick" on dark backgrounds |
+| Ink | `#0e0a08` | Text, buttons, dark sections, the mark's corners |
+| Brown | `#6b4f3c` | Italic accent words, "snap" on light backgrounds |
+| Taupe | `#a3806a` | The dot, badges, icon tiles |
+| Light brown | `#c9a88f` | "snap" and accent words on dark backgrounds |
+| Paper | `#f7f4f0` | Page background |
+| White | `#ffffff` | Cards, the mark on dark backgrounds |
 
 ## Which file to use
 
 | Need | File |
 | --- | --- |
-| Website header, documents (light background) | `svg/picksnap-logo.svg` or `png/picksnap-logo-1200.png` |
-| Dark background | `svg/picksnap-logo-on-dark.svg` / `png/picksnap-logo-on-dark-1200.png` |
-| One colour (print, stamps, watermark) | `picksnap-logo-black` / `picksnap-logo-white` |
-| Icon alone | `svg/picksnap-icon.svg`, `png/picksnap-icon-<size>.png` (16 to 1024) |
-| Name alone | `svg/picksnap-wordmark.svg` / `-on-dark.svg` |
+| Website header, documents (light background) | `png/picksnap-logo-520.png` / `-1040.png` |
+| Dark background | `png/picksnap-logo-on-dark-520.png` / `-1040.png` |
+| One colour (print, stamps, watermark) | `png/picksnap-logo-black-*.png` / `png/picksnap-logo-white-*.png` |
+| Mark alone | `svg/picksnap-icon.svg` (also `-black`, `-white`, `-on-dark`), `png/picksnap-icon-512.png` |
+| App icon (white mark on an ink tile) | `svg/picksnap-app-icon.svg`, `png/picksnap-app-icon-<size>.png` (16 to 1024) |
 | Browser tab | `web/favicon.ico`, `web/favicon.svg` |
 | iPhone home screen | `web/apple-touch-icon.png` (180) |
 | Android / installable web app | `web/icon-192.png`, `web/icon-512.png`, `web/icon-maskable-512.png` |
@@ -33,12 +35,18 @@ installed to use the SVG or PNG files.
 
 ## Rules
 
-- Keep clear space around the logo of at least a quarter of the icon's height on every side.
-- Smallest size: the full logo 100 px wide on screen (25 mm in print); below that use the icon alone.
-- Don't stretch, recolour, add shadows, or put the colour logo on a busy photo; use the
-  one-colour white logo over photos.
+- Keep clear space around the logo of at least half the mark's height on every side.
+- Smallest size: the full logo 90 px wide on screen (22 mm in print); below that use the mark alone.
+- Don't stretch, recolour or add shadows. Over photos, use the white logo on a dark area.
 
 ## Font
 
-Sora (SIL Open Font License, free for any use, `font/OFL.txt`). Use Sora SemiBold for
-headings that should match the logo. `source/` holds the scripts that made these files.
+DM Sans (SIL Open Font License, free for any use, `font/DM-Sans-OFL.txt`). Headings use
+weight 500 with tight letter spacing; accent words use the italic at weight 400 in brown.
+
+## Rebuilding the files
+
+`source/build_focus.py` draws every file above with headless Chrome and copies the web icons
+and link-preview image into `frontend/public`:
+
+    uv run --with pillow brand/source/build_focus.py
