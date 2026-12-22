@@ -152,7 +152,11 @@ button.wide { width: 100%; margin-top: 8px; }
 .contact-us { margin: 14px 0 0; font-size: 13px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .site-footer { max-width: 1160px; margin: 0 auto; padding: 20px 20px 32px; border-top: 1px solid var(--line); }
 .site-footer .contact-us { margin: 0; }
-.loading { padding: 64px 16px; text-align: center; color: var(--muted); }
+.loading { min-height: 60vh; min-height: 60dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; padding: 64px 16px; text-align: center; color: var(--muted); }
+.loading-mark { color: var(--ink); overflow: visible; }
+.loading-dot { fill: var(--taupe); transform-origin: 40px 40px; }
+.loading-label { font-size: 14px; letter-spacing: 0.02em; }
 
 /* ---------- Studio shell ---------- */
 .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
@@ -794,3 +798,29 @@ button.light:hover, .button.light:hover { background: var(--taupe-soft); }
 
 .not-found-panel { max-width: 560px; margin: 32px auto; }
 .not-found-panel p { margin: 0 0 18px; }
+
+/* ---------- Loading: full-page loader and content placeholders ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sk { display: block; background: #ebe2d8; border-radius: 8px; }
+.sk-line { height: 12px; margin-bottom: 8px; }
+.sk-block { border-radius: 22px; }
+.sk-tile { aspect-ratio: 1; border-radius: 12px; }
+.sk-pill { width: 110px; height: 40px; border-radius: 999px; }
+.skeleton-card .card-cover { background: #ebe2d8; }
+.skeleton-row { display: flex; align-items: center; gap: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The loader waits a moment before showing, so quick loads never flash it. */
+  .loading { animation: fade 0.3s 0.25s both; }
+  .loading-mark .lc { animation: bracket-breathe 1.4s var(--ease) infinite alternate; }
+  .loading-mark .lc-0 { --dx: 4px; --dy: 4px; }
+  .loading-mark .lc-1 { --dx: -4px; --dy: 4px; }
+  .loading-mark .lc-2 { --dx: -4px; --dy: -4px; }
+  .loading-mark .lc-3 { --dx: 4px; --dy: -4px; }
+  .loading-dot { animation: dot-breathe 1.4s var(--ease) infinite alternate; }
+  /* Placeholders shimmer from left to right. */
+  .sk { background: linear-gradient(90deg, #ebe2d8 0%, #f6f0ea 45%, #ebe2d8 90%) 0 0 / 220% 100%;
+    animation: sk-shimmer 1.6s linear infinite; }
+}
+@keyframes bracket-breathe { from { transform: none; } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes dot-breathe { from { transform: scale(1); } to { transform: scale(0.82); } }
+@keyframes sk-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }

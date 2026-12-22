@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormMessage } from '../components/Form';
+import { SkeletonRows } from '../components/Skeletons';
 import { formatPhone, reminderText, whatsappLink } from '../share/whatsapp';
 
 export interface DueReminder {
@@ -86,7 +87,7 @@ export function RemindersPage() {
         </div>
       </div>
       <FormMessage error={error} success={notice} />
-      {data === null && !error && <p className="muted">Loading…</p>}
+      {data === null && !error && <SkeletonRows label="Loading reminders…" />}
       {data && data.count === 0 && (
         <div className="empty">
           <h2>No reminders due</h2>

@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Field, FormMessage, useSubmit } from '../components/Form';
 import { NotFoundPanel } from '../components/StatusScreens';
+import { SkeletonPage } from '../components/Skeletons';
 import { duplicateNames, EventUploader, toUploadFiles, type Progress, type UploadFile } from '../upload/uploader';
 import { ArchivePanel, SelectionPanel } from './SelectionPanel';
 import { SharePanel } from './SharePanel';
@@ -104,7 +105,7 @@ export function EventPage() {
   }, [load]);
 
   if (loadError) return <NotFoundPanel title="Event not found" message={loadError} to="/events" label="Back to events" />;
-  if (!event) return <p className="muted">Loading event…</p>;
+  if (!event) return <SkeletonPage label="Loading event…" />;
 
   return (
     <>

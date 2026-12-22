@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { SkeletonPage } from '../components/Skeletons';
 import { Link } from 'react-router';
 import { api, apiUpload, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { brandStyle, contrastWithWhite, isHexColour, logoClass, makeLogo, MIN_CONTRAST } from '../branding/brand';
 import { BRAND_NAME, HeartIcon } from '../components/Brand';
 import { FormMessage } from '../components/Form';
-import { Loading } from '../components/Layouts';
 import { SettingsSection } from '../components/SettingsSection';
 
 interface Branding {
@@ -51,7 +51,7 @@ export function ThemePage() {
   }, []);
 
   if (user?.role !== 'owner') return <FormMessage error="Only the studio owner can change the theme." />;
-  if (!branding) return error ? <FormMessage error={error} /> : <Loading />;
+  if (!branding) return error ? <FormMessage error={error} /> : <SkeletonPage label="Loading theme…" side={false} />;
 
   const valid = isHexColour(colour);
   const contrast = valid ? contrastWithWhite(colour) : 0;

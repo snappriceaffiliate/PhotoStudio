@@ -275,7 +275,7 @@ export function GalleryPage() {
     navigate('/gallery/login');
   }
 
-  if (!info) return <Loading />;
+  if (!info) return <Loading label="Opening your gallery" />;
   const atLimit = limit !== null && info.selected >= limit;
 
   return (

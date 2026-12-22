@@ -46,8 +46,25 @@ export function AuthLayout({ title, children, footer, showcase = false }:
   );
 }
 
-export function Loading() {
-  return <div className="loading" aria-busy="true">Loading…</div>;
+/**
+ * Full-page loader: the viewfinder brackets breathe around the dot while the screen loads.
+ * It fades in after a short pause, so fast loads never flash it.
+ */
+export function Loading({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div className="loading" role="status" aria-busy="true">
+      <svg className="loading-mark" width="56" height="56" viewBox="6 6 68 68" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+          <path className="lc lc-0" d="M10 28V16a6 6 0 0 1 6-6h12" />
+          <path className="lc lc-1" d="M52 10h12a6 6 0 0 1 6 6v12" />
+          <path className="lc lc-2" d="M70 52v12a6 6 0 0 1-6 6H52" />
+          <path className="lc lc-3" d="M28 70H16a6 6 0 0 1-6-6V52" />
+        </g>
+        <circle className="loading-dot" cx="40" cy="40" r="11" />
+      </svg>
+      <span className="loading-label">{label}…</span>
+    </div>
+  );
 }
 
 const initialsOf = (name: string) =>

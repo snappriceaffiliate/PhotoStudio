@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Field, FormMessage, useSubmit } from '../components/Form';
+import { SkeletonCards } from '../components/Skeletons';
 import { PhotosIcon } from '../components/Brand';
 import { STATUS_LABELS } from './EventPage';
 import { deleteEventAfterConfirm } from './eventActions';
@@ -131,7 +132,7 @@ export function EventsPage() {
           ))}
         </div>
       )}
-      {items === null && !error && <p className="muted">Loading events…</p>}
+      {items === null && !error && <SkeletonCards />}
       {items?.length === 0 && (
         <div className="empty">
           <PhotosIcon size={48} />
