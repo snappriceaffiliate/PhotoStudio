@@ -417,8 +417,9 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
 .gallery-foot a { color: inherit; }
 
 .branding-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 901px) { .branding-layout > section { position: sticky; top: 88px; } }
 @media (max-width: 900px) { .branding-layout { grid-template-columns: 1fr; } }
-.logo-drop { display: grid; place-items: center; min-height: 110px; border: 1.5px dashed var(--line-strong); border-radius: var(--r); margin: 12px 0; padding: 12px;
+.logo-drop { display: grid; place-items: center; min-height: 120px; border: 1.5px dashed var(--line-strong); border-radius: 16px; background: var(--paper); margin: 12px 0; padding: 12px;
   background: repeating-conic-gradient(var(--line) 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
 .logo-drop img { max-height: 80px; max-width: 100%; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
@@ -427,17 +428,20 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
 .colour-row { display: flex; gap: 12px; align-items: flex-end; }
 .colour-row input[type='color'] { width: 52px; height: 44px; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--card); margin-bottom: 16px; }
 .colour-row .field { flex: 1; max-width: 180px; }
-.brand-preview { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--paper); }
-.brand-preview-cover { display: flex; flex-direction: column; gap: 4px; padding: 28px 20px 22px; color: #fff;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15)), linear-gradient(135deg, #7a5c3e, #c49a6c 45%, #3d4f4a); }
-.brand-preview-cover strong { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
-.brand-preview-cover .brand { color: #f6d28b; }
+.brand-preview { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--paper); }
+.brand-preview-cover { display: flex; flex-direction: column; gap: 6px; min-height: 240px; justify-content: flex-end; padding: 28px 22px 24px; color: #fff;
+  background: linear-gradient(to top, rgba(14, 10, 8, 0.9), rgba(14, 10, 8, 0.1)), linear-gradient(135deg, #6b4f3c, #c9a88f 45%, #3a2e26); }
+.brand-preview-cover .preview-title { font-family: var(--font-display); font-size: 32px; line-height: 1; font-weight: 500; letter-spacing: -0.04em; }
+.brand-preview-cover > span:not(.preview-button) { color: rgba(255, 255, 255, 0.8); font-size: 13px; }
+.brand-preview-cover .brand { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #c9a88f; }
+.brand-preview-cover .brand::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #a3806a; }
 .brand-preview-cover .studio-logo { background: rgba(255, 255, 255, 0.94); padding: 6px 10px; border-radius: 10px; box-sizing: content-box; }
 /* A pale logo (white lettering) on a dark backing, so it is not white on white. */
 .gallery-cover .studio-logo.on-dark, .brand-preview-cover .studio-logo.on-dark { background: rgba(20, 18, 16, 0.72); }
 .logo-drop img.on-dark { background: #0e0a08; padding: 8px 12px; border-radius: 8px; }
-.preview-button { align-self: flex-start; margin-top: 10px; background: var(--primary); color: var(--on-primary); border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 14px; }
-.preview-button.small { margin: 0 0 0 auto; padding: 8px 14px; font-size: 13px; }
+.preview-button { align-self: flex-start; margin-top: 10px; background: #fff; color: var(--ink); border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 14px; }
+.preview-button.small { margin: 0 0 0 auto; padding: 8px 14px; font-size: 13px; background: var(--primary); color: var(--on-primary); }
 .brand-preview-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-top: 1px solid var(--line); font-size: 14px; }
 .preview-heart { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--marigold); color: var(--on-marigold); }
 .brand-preview-foot { margin: 0; padding: 10px; text-align: center; font-size: 12px; color: var(--muted); }
@@ -486,7 +490,21 @@ figure img, .placeholder { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; 
 .plain-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .field input:disabled { background: var(--paper); color: var(--muted); }
 .gallery-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 0; padding: 0 16px 8px; font-size: 14px; list-style: none; }
-.settings-tabs { display: inline-flex; margin-bottom: 20px; }
+.settings-tabs { display: inline-flex; margin-bottom: 24px; background: var(--primary-soft); padding: 4px; }
+.settings-tabs .tab { min-height: 40px; padding: 8px 18px; }
+.settings-tabs .tab.active .premium-badge { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.settings-header h1 { font-size: clamp(32px, 4vw, 44px); letter-spacing: -0.04em; margin: 0; }
+
+/* One settings card: icon tile and title, then the form (beside it on wide screens). */
+.settings-section { padding: 26px; border-radius: 22px; box-shadow: none; }
+.settings-section-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 20px; }
+.settings-section-head h2 { margin: 2px 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.settings-section-head p { margin: 0; font-size: 14px; line-height: 1.5; }
+.icon-tile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--taupe); color: #fff; }
+@media (min-width: 960px) {
+  .settings-section.split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; padding: 32px; }
+  .settings-section.split .settings-section-head { flex-direction: column; gap: 16px; margin: 0; }
+}
 .settings-tabs a { display: inline-flex; align-items: center; text-decoration: none; }
 .settings-intro { margin: 0 0 18px; }
 .premium-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
