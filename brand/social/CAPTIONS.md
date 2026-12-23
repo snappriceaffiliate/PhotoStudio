@@ -40,6 +40,42 @@ Made for South Indian wedding studios. Start your free trial today, no card need
 
 #PickSnap #WeddingPhotographer #SouthIndianWedding #TamilWedding #KeralaWedding #TeluguWedding #KannadaWedding #ChennaiWeddingPhotographer #IndianWedding #WeddingPhotography #AlbumDesign #PhotoStudio
 
+### Facebook launch carousel (`facebook/launch-carousel/`)
+Create a post, add slides 01 to 06 in order (Facebook shows them as a swipeable carousel), and set each card's link to https://picksnap.in. Share `launch-story-1080x1920.jpg` to your Page story with a link sticker.
+
+PickSnap is live! 🎉
+
+Every wedding gives you 3,000 beautiful photos, and then 100 WhatsApp messages. "Anna, send photo 245… no no, the other one!" 😅
+
+PickSnap fixes that:
+📤 Upload the whole wedding, JPEG or RAW
+💬 Share one private gallery on WhatsApp
+❤️ The couple, Amma, even Paati heart their favourites from their phones
+📋 You get the final list, ready for your editor
+
+Made for South Indian wedding studios. Start your free trial today, no card needed 👉 https://picksnap.in
+
+#PickSnap #WeddingPhotographer #SouthIndianWedding #TamilWedding #KeralaWedding #IndianWedding
+
+### LinkedIn launch post (`linkedin/launch/`)
+Best reach: start a post, choose "Add a document", upload `PickSnap-launch-document-carousel.pdf` and title it "Introducing PickSnap". For a plain image post use `launch-post-1200x1200.jpg` (or `launch-post-1200x627.jpg` for a wide image). LinkedIn shows fewer people posts with links in the text, so put https://picksnap.in in the first comment.
+
+Today we're launching PickSnap 🎉
+
+If you've ever shot a South Indian wedding, you know what happens after the photos are delivered. 3,000 photos, and then weeks of WhatsApp messages: "send photo 245", "no, the other one", "Amma wants the haldi photos also".
+
+We built PickSnap to end that back and forth:
+→ Upload the whole wedding, JPEG or RAW
+→ Share one private gallery on WhatsApp
+→ The couple and up to 10 family helpers heart their favourites from their phones
+→ The studio gets the final list, ready for the editor, and a copy tool that gathers the chosen originals
+
+Made for wedding studios in Tamil Nadu, Kerala, Karnataka, Andhra and Telangana, and anywhere couples choose their album photos together with family.
+
+Free trial, no card needed. Link in the first comment 👇
+
+#WeddingPhotography #PhotoStudio #SouthIndianWedding #SmallBusiness #StartupIndia #PickSnap
+
 ### 01 · Launch (`01-launch-*`)
 Share every wedding. Let them pick the favourites. ✨
 
