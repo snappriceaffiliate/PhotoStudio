@@ -23,6 +23,23 @@ no card needed.
 
 ## Posts (post them in this order)
 
+### Launch carousel (`instagram/launch-carousel/`)
+Post slides 01 to 06 in order as one carousel. Share `launch-story-1080x1920.jpg` to your story the same day, with a link sticker to picksnap.in.
+
+PickSnap is live! 🎉
+
+Every wedding gives you 3,000 beautiful photos, and then 100 WhatsApp messages. "Anna, send photo 245… no no, the other one!" 😅
+
+PickSnap fixes that:
+📤 Upload the whole wedding, JPEG or RAW
+💬 Share one private gallery on WhatsApp
+❤️ The couple, Amma, even Paati heart their favourites from their phones
+📋 You get the final list, ready for your editor
+
+Made for South Indian wedding studios. Start your free trial today, no card needed. Link in bio 👉 picksnap.in
+
+#PickSnap #WeddingPhotographer #SouthIndianWedding #TamilWedding #KeralaWedding #TeluguWedding #KannadaWedding #ChennaiWeddingPhotographer #IndianWedding #WeddingPhotography #AlbumDesign #PhotoStudio
+
 ### 01 · Launch (`01-launch-*`)
 Share every wedding. Let them pick the favourites. ✨
 
