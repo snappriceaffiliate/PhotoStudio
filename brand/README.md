@@ -53,6 +53,10 @@ Each platform folder has a `logo/` folder:
 Four posts in each size: 01 launch, 02 how it works, 03 family, 04 speed. Photos are the free
 stock photos from the home page (credits in `frontend/src/assets/home/CREDITS.md`).
 
+### Instagram launch carousel
+
+`social/instagram/launch-carousel/`: six 1080×1350 slides (cover, problem, how it works, family, final list, start trial) and a matching 1080×1920 story, built by `uv run --python 3.12 --with pillow brand/source/build_launch.py`. The stills in `source/launch/` are frames from the South Indian wedding reel (generated with HeyGen for PickSnap). The caption is in `social/CAPTIONS.md`.
+
 ## Rules
 
 - Keep clear space around the logo of at least half the mark's height on every side.
