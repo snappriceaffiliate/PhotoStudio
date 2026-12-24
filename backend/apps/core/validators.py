@@ -1,7 +1,11 @@
 """Input checks shared by serializers."""
 
+import functools
 import unicodedata
 
+import dns.exception
+import dns.resolver
+from django.conf import settings
 from rest_framework import serializers
 
 # Not allowed in uploaded paths: they are unsafe in the copy scripts or cannot exist in
@@ -62,3 +66,58 @@ def whatsapp_number(value: str) -> str:
             "Enter the number with its country code, for example +44 7700 900123."
         )
     return digits
+
+
+EMAIL_DOMAIN_MESSAGE = (
+    "This email address can't receive mail. Please check the spelling after the @."
+)
+
+
+@functools.lru_cache(maxsize=2048)
+def domain_receives_mail(domain: str) -> bool:
+    """Whether mail can be delivered to this domain, judged from DNS.
+
+    False only when DNS says so: the domain does not exist, it publishes a "null MX"
+    (RFC 7505: accepts no mail), or it has neither an MX record nor an address to fall
+    back to. If DNS cannot be reached or is slow the answer is True, so a network hiccup
+    never stops someone signing up with a good address.
+    """
+    resolver = dns.resolver.Resolver()
+    resolver.lifetime = 3.0
+    try:
+        answer = resolver.resolve(domain, "MX")
+        hosts = {str(r.exchange).rstrip(".") for r in answer}
+        return hosts != {""}  # a lone "0 ." record means: this domain takes no mail
+    except dns.resolver.NXDOMAIN:
+        return False
+    except dns.resolver.NoAnswer:
+        pass  # no MX: mail goes to the domain's own address, if it has one
+    except dns.exception.DNSException:
+        return True
+    for rtype in ("A", "AAAA"):
+        try:
+            resolver.resolve(domain, rtype)
+            return True
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            continue
+        except dns.exception.DNSException:
+            return True
+    return False
+
+
+def deliverable_email(value: str) -> str:
+    """For email fields: lower-case the address and check its domain can receive mail.
+
+    Use after EmailField's own format check. It cannot tell whether the mailbox itself
+    exists (anything@gmail.com passes); only a confirmation email can.
+    """
+    value = value.strip().lower()
+    if value and settings.EMAIL_DOMAIN_CHECK:
+        domain = value.rpartition("@")[2].rstrip(".")
+        try:
+            domain = domain.encode("idna").decode("ascii")
+        except UnicodeError:
+            raise serializers.ValidationError(EMAIL_DOMAIN_MESSAGE) from None
+        if not domain_receives_mail(domain):
+            raise serializers.ValidationError(EMAIL_DOMAIN_MESSAGE)
+    return value

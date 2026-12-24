@@ -240,6 +240,9 @@ TRIAL_MAX_ACTIVE_EVENTS = int(os.environ.get("TRIAL_MAX_ACTIVE_EVENTS", "1"))
 # only and do not have to confirm their own email first. Turn both on once email works.
 CLIENT_EMAIL_SHARING = env_bool("CLIENT_EMAIL_SHARING", False)
 REQUIRE_VERIFIED_EMAIL_TO_SHARE = env_bool("REQUIRE_VERIFIED_EMAIL_TO_SHARE", False)
+# Refuse email addresses whose domain cannot receive mail (it does not exist, or has no
+# mail server). Off in development, where the demo accounts use made-up .test domains.
+EMAIL_DOMAIN_CHECK = env_bool("EMAIL_DOMAIN_CHECK", not DEBUG)
 # After a payment problem or the end of a paid period, studios keep working this long.
 BILLING_GRACE_DAYS = 7
 

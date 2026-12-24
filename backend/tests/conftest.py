@@ -32,6 +32,13 @@ def _email_sharing_on(settings):
 
 
 @pytest.fixture(autouse=True)
+def _no_email_dns(settings):
+    """Tests use made-up domains and must not touch the network. test_email_domains.py
+    turns the check on with a fake resolver."""
+    settings.EMAIL_DOMAIN_CHECK = False
+
+
+@pytest.fixture(autouse=True)
 def _clean_state(request):
     """Reset rate-limit counters and tenant settings so tests never leak into each other."""
     yield

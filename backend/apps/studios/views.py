@@ -16,7 +16,7 @@ from apps.accounts.permissions import IsStudioMember, IsStudioOwner
 from apps.audit.models import record
 from apps.billing import entitlements
 from apps.core import storage
-from apps.core.validators import pincode, single_line, whatsapp_number
+from apps.core.validators import deliverable_email, pincode, single_line, whatsapp_number
 
 from .models import Studio
 
@@ -212,6 +212,9 @@ class ProfileSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Enter the studio's name.")
         return value
+
+    def validate_contact_email(self, value):
+        return deliverable_email(value)
 
     def validate_phone(self, value):
         return whatsapp_number(value) if value.strip() else ""
