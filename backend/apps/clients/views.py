@@ -22,7 +22,7 @@ from apps.audit.models import record
 from apps.billing import entitlements
 from apps.core import storage
 from apps.core.tenancy import bypass_rls
-from apps.core.validators import single_line, whatsapp_number
+from apps.core.validators import deliverable_email, single_line, whatsapp_number
 from apps.events.models import Album, Event
 from apps.notifications import emails
 from apps.photos.models import Photo
@@ -47,6 +47,11 @@ class ShareRequest(serializers.Serializer):
 
     def validate_phone(self, value):
         return whatsapp_number(value) if value.strip() else ""
+
+    def validate_email(self, value):
+        if not settings.CLIENT_EMAIL_SHARING:
+            return ""  # not stored, so not checked (see validate)
+        return deliverable_email(value)
 
     def validate(self, attrs):
         if not settings.CLIENT_EMAIL_SHARING:

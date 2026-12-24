@@ -2,7 +2,7 @@ from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from apps.core.validators import pincode, single_line, whatsapp_number
+from apps.core.validators import deliverable_email, pincode, single_line, whatsapp_number
 
 from .models import User
 
@@ -45,6 +45,7 @@ class SignupSerializer(serializers.Serializer):
         value = value.strip().lower()
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
+        deliverable_email(value)
         return value
 
     def validate(self, attrs):
@@ -109,4 +110,5 @@ class StaffInviteSerializer(serializers.Serializer):
         value = value.strip().lower()
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("A user with this email already exists.")
+        deliverable_email(value)
         return value
