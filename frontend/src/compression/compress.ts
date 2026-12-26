@@ -1,7 +1,7 @@
 import { largestEmbeddedJpeg } from './extractJpeg';
 import { fitUnderLimit } from './fitSize';
 
-/** One image per photo, used as both thumbnail and preview. Small files matter more than
+/** The small image of each photo, used as both thumbnail and preview. Small files matter more than
  * clarity: the client only needs to recognise and choose the photo. */
 export const MAX_IMAGE_BYTES = 40 * 1024;
 export const IMAGE_LONG_EDGE = 1200;
@@ -9,6 +9,13 @@ const MIN_IMAGE_LONG_EDGE = 480;
 // Below this WebP quality detail smears badly; shrink the image a little instead.
 const IMAGE_QUALITY_FLOOR = 0.35;
 const IMAGE_MAX_QUALITY = 0.75;
+
+/** The larger HQ copy, loaded only when someone opens the photo: faces and focus must be clear. */
+export const MAX_HQ_BYTES = 400 * 1024;
+export const HQ_LONG_EDGE = 2048;
+const MIN_HQ_LONG_EDGE = 1400;
+const HQ_QUALITY_FLOOR = 0.58;
+const HQ_MAX_QUALITY = 0.82;
 
 export const RAW_EXTENSIONS = ['cr2', 'cr3', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'raf', 'orf', 'rw2', 'dng', 'pef', 'srw'];
 export const JPEG_EXTENSIONS = ['jpg', 'jpeg'];
@@ -24,6 +31,9 @@ export interface CompressOptions {
   watermark?: string;
 }
 
+/** Which of a photo's two stored images to make. */
+export type ImageKind = 'small' | 'hq';
+
 export interface CompressResult {
   name: string;
   path: string;
@@ -31,7 +41,7 @@ export interface CompressResult {
   source: 'embedded-jpeg' | 'direct';
   sourceWidth: number;
   sourceHeight: number;
-  /** The one stored image (thumbnail and preview in one). */
+  /** The image made: the small one or the HQ copy. */
   preview: EncodedImage;
   ms: number;
 }
@@ -124,14 +134,16 @@ async function encodeUnder(
   return { ...fit.result, quality: fit.quality };
 }
 
-export async function compressFile(file: File, path: string, options: CompressOptions = {}): Promise<CompressResult> {
+export async function compressFile(
+  file: File, path: string, options: CompressOptions = {}, kind: ImageKind = 'small',
+): Promise<CompressResult> {
   const started = performance.now();
   const ext = extensionOf(file.name);
   const { bitmap, source } = await decode(file, ext);
   try {
-    const preview = await encodeUnder(
-      bitmap, IMAGE_LONG_EDGE, MIN_IMAGE_LONG_EDGE, MAX_IMAGE_BYTES, IMAGE_QUALITY_FLOOR, IMAGE_MAX_QUALITY, options.watermark,
-    );
+    const preview = kind === 'hq'
+      ? await encodeUnder(bitmap, HQ_LONG_EDGE, MIN_HQ_LONG_EDGE, MAX_HQ_BYTES, HQ_QUALITY_FLOOR, HQ_MAX_QUALITY, options.watermark)
+      : await encodeUnder(bitmap, IMAGE_LONG_EDGE, MIN_IMAGE_LONG_EDGE, MAX_IMAGE_BYTES, IMAGE_QUALITY_FLOOR, IMAGE_MAX_QUALITY, options.watermark);
     return {
       name: file.name,
       path,

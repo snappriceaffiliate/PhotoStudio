@@ -6,7 +6,7 @@ import { EventUploader, type Progress, type UploadFile } from './uploader';
 const pool = vi.hoisted(() => ({
   options: [] as unknown[],
   terminated: 0,
-  compress: null as null | ((file: File, path: string) => Promise<unknown>),
+  compress: null as null | ((file: File, path: string, kind?: string) => Promise<unknown>),
 }));
 
 vi.mock('../compression/pool', () => ({
@@ -15,8 +15,8 @@ vi.mock('../compression/pool', () => ({
     constructor(_size: number, options: unknown) {
       pool.options.push(options);
     }
-    compress(file: File, path: string) {
-      return pool.compress!(file, path);
+    compress(file: File, path: string, kind?: string) {
+      return pool.compress!(file, path, kind);
     }
     terminate() {
       pool.terminated += 1;
@@ -38,6 +38,8 @@ interface Calls { method: string; url: string; body: any }
 let calls: Calls[];
 let alreadyReady: Set<string>;
 let rejected: Map<string, string>;
+let hqOn: boolean;
+let hasHq: Set<string>;
 let putStatus: (url: string) => number;
 let startError: Response | null;
 
@@ -48,6 +50,8 @@ beforeEach(() => {
   calls = [];
   alreadyReady = new Set();
   rejected = new Map();
+  hqOn = false;
+  hasHq = new Set();
   putStatus = () => 200;
   startError = null;
   pool.options = [];
@@ -66,6 +70,8 @@ beforeEach(() => {
         files: body.files.map((f: { relative_path: string }) => ({
           id: `id:${f.relative_path}`, relative_path: f.relative_path,
           status: alreadyReady.has(f.relative_path) ? 'ready' : 'pending',
+          // The first-pass tests leave the second pass out by saying every photo has its HQ copy.
+          has_hq: !hqOn || hasHq.has(f.relative_path),
         })),
       });
     }
@@ -84,6 +90,10 @@ beforeEach(() => {
         }),
       });
     }
+    if (url === '/api/v1/uploads/u1/hq-urls') {
+      return json({ urls: body.photo_ids.map((id: string) => ({ id, url: `https://r2.test/${id}/hq` })) });
+    }
+    if (url === '/api/v1/uploads/u1/hq-confirm') return json({ accepted: body.photo_ids });
     if (url === '/api/v1/uploads/u1/complete') return new Response(null, { status: 204 });
     return json({ detail: `unexpected ${method} ${url}` }, 404);
   }));
@@ -164,6 +174,51 @@ describe('a successful upload', () => {
       expect(seen[i].sent).toBeGreaterThanOrEqual(seen[i - 1].sent);
     }
     expect(new Set(seen.map((p) => p.sent)).size).toBeGreaterThan(2); // it moves photo by photo
+  });
+});
+
+describe('the HQ copies', () => {
+  beforeEach(() => {
+    hqOn = true;
+  });
+
+  it('go up after every small image is in', async () => {
+    const { last, seen } = await run(files(20));
+    expect(last).toMatchObject({ phase: 'done', done: 20, hqTotal: 20, hqSent: 20, hqMissed: 0, failures: [] });
+    const urls = puts().map((c) => c.url);
+    expect(urls.slice(0, 20).every((u) => u.endsWith('/image'))).toBe(true);
+    expect(urls.slice(20).every((u) => u.endsWith('/hq'))).toBe(true);
+    expect(seen.map((p) => p.phase)).toContain('hq');
+  });
+
+  it('are added to photos uploaded earlier, and never twice', async () => {
+    alreadyReady = new Set(files(3).map((f) => f.path));
+    hasHq = new Set(['Day/IMG_001.jpg']);
+    const { last } = await run(files(3));
+    expect(last).toMatchObject({ phase: 'done', done: 0, hqTotal: 2, hqMissed: 0 });
+    expect(posts('/hq-confirm')[0].body.photo_ids).toEqual(['id:Day/IMG_000.jpg', 'id:Day/IMG_002.jpg']);
+  });
+
+  it('are skipped for photos whose small image failed', async () => {
+    rejected.set('Day/IMG_001.jpg', 'Not a WebP image');
+    const { last } = await run(files(2));
+    expect(last.hqTotal).toBe(1);
+  });
+
+  it('never fail the upload when they cannot be sent', async () => {
+    vi.useFakeTimers();
+    putStatus = (url) => (url.endsWith('/hq') ? 500 : 200);
+    const pending = run(files(20));
+    await vi.advanceTimersByTimeAsync(20_000);
+    const { last } = await pending;
+    expect(last).toMatchObject({ phase: 'done', done: 20, hqMissed: 20, failures: [] });
+  });
+
+  it('count one that could not be made as missing', async () => {
+    pool.compress = async (file, path, kind) =>
+      kind === 'hq' && path.endsWith('000.jpg') ? { ok: false, file, path, error: 'x', ms: 1 } : compressed(file, path);
+    const { last } = await run(files(2));
+    expect(last).toMatchObject({ phase: 'done', hqSent: 2, hqMissed: 1, failures: [] });
   });
 });
 

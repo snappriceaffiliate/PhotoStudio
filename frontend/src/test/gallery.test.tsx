@@ -257,6 +257,26 @@ describe('the photo viewer', () => {
     expect(within(viewer).getByText('3 / 3')).toBeTruthy();
   });
 
+  it('zooms with a double tap or the button; then a swipe drags the photo instead of moving on', async () => {
+    const { viewer } = await openViewer();
+    const stage = viewer.querySelector('.viewer-stage')!;
+    const at = { clientX: 50, clientY: 50 };
+    for (let tap = 0; tap < 2; tap += 1) {
+      fireEvent.touchStart(stage, { touches: [at] });
+      fireEvent.touchEnd(stage, { changedTouches: [at] });
+    }
+    expect(within(viewer).getByRole('button', { name: 'Zoom out' })).toBeTruthy();
+    fireEvent.touchStart(stage, { touches: [{ clientX: 300, clientY: 0 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 100, clientY: 0 }] });
+    expect(within(viewer).getByText('2 / 3')).toBeTruthy();
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Zoom out' }));
+    expect(within(viewer).getByRole('button', { name: 'Zoom in' })).toBeTruthy();
+    // The next photo opens at normal size again.
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Zoom in' }));
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Next photo' }));
+    expect(within(viewer).getByRole('button', { name: 'Zoom in' })).toBeTruthy();
+  });
+
   it('Escape and the close button leave the viewer', async () => {
     await openViewer();
     fireEvent.keyDown(window, { key: 'Escape' });

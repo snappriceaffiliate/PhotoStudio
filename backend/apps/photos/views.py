@@ -6,7 +6,9 @@ Flow per upload run (see frontend/src/upload/uploader.ts):
 3. POST /uploads/{id}/urls      (<= 50)      -> one signed PUT URL per photo
 4. browser PUTs the image (thumbnail and preview in one) straight to storage
 5. POST /uploads/{id}/confirm   (<= 50)      -> server checks the object, marks READY or FAILED
-6. POST /uploads/{id}/complete               -> closes the session and returns totals
+6. POST /uploads/{id}/hq-urls   (<= 50)      -> once the small images are in: signed PUT URLs
+7. POST /uploads/{id}/hq-confirm (<= 50)        for the HQ copies, then the same checks
+8. POST /uploads/{id}/complete               -> closes the session and returns totals
 """
 
 import secrets
@@ -98,7 +100,12 @@ def _session(request, upload_id) -> UploadSession:
 
 
 def _status_entry(photo: Photo) -> dict:
-    return {"id": str(photo.pk), "relative_path": photo.relative_path, "status": photo.status}
+    return {
+        "id": str(photo.pk),
+        "relative_path": photo.relative_path,
+        "status": photo.status,
+        "has_hq": bool(photo.hq_key),
+    }
 
 
 class StudioView(APIView):
@@ -257,6 +264,82 @@ class UploadConfirmView(StudioView):
         return Response({"results": results})
 
 
+class HqUrlsView(StudioView):
+    """Signed URLs for the HQ copies of photos whose small image is already stored. The photos
+    may come from an earlier upload: choosing the same folder again adds missing HQ copies."""
+
+    def post(self, request, upload_id):
+        session = _open_session(request, upload_id)
+        entitlements.require_can_work(request.studio_id)
+        data = PhotoIdsRequest(data=request.data)
+        data.is_valid(raise_exception=True)
+        photos = list(
+            Photo.objects.for_studio(request.studio_id).filter(
+                event=session.event,
+                status=Photo.Status.READY,
+                hq_key="",
+                pk__in=data.validated_data["photo_ids"],
+            )
+        )
+        for photo in photos:
+            photo.upload_nonce = secrets.token_hex(8)
+        Photo.objects.bulk_update(photos, ["upload_nonce"])
+        urls = [
+            {"id": str(p.pk), "url": storage.signed_upload_url(p.incoming_hq_key(), "image/webp")}
+            for p in photos
+        ]
+        return Response({"max_bytes": settings.MAX_HQ_BYTES, "urls": urls})
+
+
+class HqConfirmView(StudioView):
+    """Checks each uploaded HQ copy. A refused one leaves the photo as it was: still READY,
+    shown with its small image."""
+
+    def post(self, request, upload_id):
+        session = _open_session(request, upload_id)
+        data = PhotoIdsRequest(data=request.data)
+        data.is_valid(raise_exception=True)
+        photos = (
+            Photo.objects.for_studio(request.studio_id)
+            .filter(
+                event=session.event,
+                status=Photo.Status.READY,
+                hq_key="",
+                pk__in=data.validated_data["photo_ids"],
+            )
+            .exclude(upload_nonce="")
+        )
+        accepted = []
+        for photo in photos:
+            incoming, final = photo.incoming_hq_key(), photo.final_hq_key()
+            size = storage.object_size(incoming)
+            if size is None:
+                continue
+            row = Photo.objects.for_studio(request.studio_id).filter(pk=photo.pk)
+            if size <= settings.MAX_HQ_BYTES and storage.is_webp(storage.read_prefix(incoming)):
+                storage.copy_object(incoming, final)
+                if row.update(hq_key=final, hq_bytes=size, upload_nonce=""):
+                    accepted.append(str(photo.pk))
+                else:  # the photo was deleted meanwhile
+                    storage.delete_object(final)
+            else:
+                row.update(upload_nonce="")
+            storage.delete_object(incoming)
+        return Response({"accepted": accepted})
+
+
+class PhotoHqView(StudioView):
+    """A fresh signed URL for one photo's HQ copy."""
+
+    def get(self, request, photo_id):
+        photo = get_object_or_404(
+            Photo.objects.for_studio(request.studio_id).exclude(hq_key=""),
+            pk=photo_id,
+            status=Photo.Status.READY,
+        )
+        return Response({"url": storage.signed_download_url(photo.hq_key)})
+
+
 class UploadCompleteView(StudioView):
     def post(self, request, upload_id):
         session = _session(request, upload_id)
@@ -314,6 +397,7 @@ class PhotoListView(StudioView):
                         "created_at": p.created_at,
                         "thumb_url": storage.signed_download_url(p.thumb_key),
                         "preview_url": storage.signed_download_url(p.preview_key),
+                        "has_hq": bool(p.hq_key),
                     }
                     for p in rows
                 ],
@@ -379,6 +463,8 @@ def _drive_import(job: DriveImport) -> dict:
         "total": job.total,
         "imported": job.imported,
         "skipped": job.skipped,
+        "hq_total": job.hq_total,
+        "hq_added": job.hq_added,
         "failed": job.failed,
         "failures": job.failures,
         "error": job.error,

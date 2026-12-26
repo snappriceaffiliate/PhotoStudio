@@ -257,9 +257,19 @@ describe('uploading', () => {
       'POST /api/v1/uploads/u1/confirm': (call: { body: { photos: { id: string }[] } }) => ({
         results: call.body.photos.map((p) => ({ id: p.id, relative_path: p.id.replace('id:', ''), status: 'ready', failure_reason: '' })),
       }),
+      'POST /api/v1/uploads/u1/hq-urls': (call: { body: { photo_ids: string[] } }) => ({
+        urls: call.body.photo_ids.map((id) => ({ id, url: `https://r2.test/${id}/hq` })),
+      }),
+      'POST /api/v1/uploads/u1/hq-confirm': (call: { body: { photo_ids: string[] } }) => ({ accepted: call.body.photo_ids }),
       'POST /api/v1/uploads/u1/complete': reply(204),
     });
   }
+
+  it('says when photos have no HQ copy, and how to add them', async () => {
+    mockApi(eventRoutes({ 'GET /api/v1/events/e1': { ...detail, photo_count: 10, hq_count: 4 } }));
+    renderApp('/events/e1');
+    expect(await screen.findByText(/6 of 10 photos have no HQ copy/)).toBeTruthy();
+  });
 
   it('counts the photos ready, ignoring other kinds of file', async () => {
     mockApi(eventRoutes());
@@ -341,7 +351,7 @@ describe('uploading', () => {
     await screen.findByRole('heading', { name: 'Upload photos' });
     chooseFiles(['IMG_1.jpg', 'IMG_2.jpg']);
     await startUpload();
-    expect(await screen.findByText(/Done: 2 uploaded/)).toBeTruthy();
+    expect(await screen.findByText(/Done: 2 uploaded\. 2 HQ copies added\./)).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/uploads/u1/complete')).toHaveLength(1);
     expect(callsTo(calls, 'POST', '/api/v1/uploads/u1/files')[0].body).toEqual({
       files: [{ relative_path: 'IMG_1.jpg', album_id: null }, { relative_path: 'IMG_2.jpg', album_id: null }],

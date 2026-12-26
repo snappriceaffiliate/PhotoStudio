@@ -3,8 +3,8 @@
 Only folders shared as "Anyone with the link" can be read: the server uses an API key
 (GOOGLE_API_KEY), not the studio's Google account. For each photo Google already has a
 smaller copy (`thumbnailLink`), so the full original is never downloaded unless Google has
-no such copy. The image is then made the same way the browser makes it on upload: one WebP
-under MAX_IMAGE_BYTES, with the event's watermark.
+no such copy. The images are then made the same way the browser makes them on upload: a small
+WebP under MAX_IMAGE_BYTES and an HQ one under MAX_HQ_BYTES, both with the event's watermark.
 """
 
 import io
@@ -33,6 +33,12 @@ ATTEMPTS = (
     (1200, 75), (1200, 60), (1200, 50), (1200, 42),
     (1000, 42), (1000, 35), (880, 35), (880, 30),
     (760, 30), (640, 28), (560, 25), (480, 22), (400, 20),
+)  # fmt: skip
+# The HQ copy is for judging faces and focus, so its quality never drops far.
+HQ_LONG_EDGE = 2048
+HQ_ATTEMPTS = (
+    (2048, 82), (2048, 74), (2048, 66), (2048, 58),
+    (1800, 60), (1600, 60), (1600, 50), (1600, 40), (1400, 35), (1200, 30),
 )  # fmt: skip
 # Google makes thumbnails of these; Pillow can open them when the original is downloaded.
 DOWNLOADABLE = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff"}
@@ -166,14 +172,14 @@ def _fetch(url: str, limit: int = MAX_DOWNLOAD_BYTES) -> bytes:
 
 
 def source_image(file: DriveFile) -> bytes:
-    """A copy of the photo at least IMAGE_LONG_EDGE wide: Google's own smaller copy when it
+    """A copy of the photo big enough for the HQ image: Google's own smaller copy when it
     has one, otherwise the original (only for kinds of image Pillow can open)."""
-    sized = f"=s{IMAGE_LONG_EDGE}"
+    sized = f"=s{HQ_LONG_EDGE}"
     candidates = []
     if file.thumbnail_link:
         candidates.append(re.sub(r"=s\d+(-[a-z0-9-]+)?$", sized, file.thumbnail_link))
     candidates.append(
-        f"https://drive.google.com/thumbnail?id={urllib.parse.quote(file.id)}&sz=w{IMAGE_LONG_EDGE}"
+        f"https://drive.google.com/thumbnail?id={urllib.parse.quote(file.id)}&sz=w{HQ_LONG_EDGE}"
     )
     for url in candidates:
         try:
@@ -231,12 +237,20 @@ def _watermark(image: Image.Image, text: str) -> Image.Image:
 
 
 def make_image(data: bytes, watermark: str = "") -> tuple[bytes, int, int]:
-    """One WebP under MAX_IMAGE_BYTES: the largest size and best quality that fit."""
+    """The small image, a WebP under MAX_IMAGE_BYTES: the largest and best that fits."""
+    return _fit(data, watermark, settings.MAX_IMAGE_BYTES, ATTEMPTS)
+
+
+def make_hq_image(data: bytes, watermark: str = "") -> bytes:
+    """The HQ copy, a WebP under MAX_HQ_BYTES."""
+    return _fit(data, watermark, settings.MAX_HQ_BYTES, HQ_ATTEMPTS)[0]
+
+
+def _fit(data: bytes, watermark: str, limit: int, attempts) -> tuple[bytes, int, int]:
     with Image.open(io.BytesIO(data)) as opened:
         image = ImageOps.exif_transpose(opened).convert("RGB")
-    limit = settings.MAX_IMAGE_BYTES
     drawn: dict[int, Image.Image] = {}
-    for edge, quality in ATTEMPTS:
+    for edge, quality in attempts:
         if edge not in drawn:
             drawn[edge] = _draw(image, edge, watermark)
         out = io.BytesIO()

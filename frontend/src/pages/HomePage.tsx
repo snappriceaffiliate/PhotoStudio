@@ -81,7 +81,7 @@ const FAQ = [
   },
   {
     q: 'Which files can I upload?',
-    a: 'JPEG and the RAW files of most cameras, including Canon, Nikon, Sony, Fujifilm, Olympus, Panasonic, Pentax and Samsung. Your originals never leave your computer; only light previews are uploaded.',
+    a: 'JPEG and the RAW files of most cameras, including Canon, Nikon, Sony, Fujifilm, Olympus, Panasonic, Pentax and Samsung. Your originals never leave your computer; only compressed copies are uploaded.',
   },
   {
     q: 'What happens when the free trial ends?',

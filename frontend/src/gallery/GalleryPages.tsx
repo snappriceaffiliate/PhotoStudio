@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { motionAllowed, whenMotionAllowed } from '../components/motion';
@@ -10,6 +10,8 @@ import { BRAND_NAME, HeartIcon } from '../components/Brand';
 import { AuthLayout, Loading } from '../components/Layouts';
 import { brandStyle, logoClass, type StudioBranding } from '../branding/brand';
 import { FamilyPanel, useFamily } from './FamilyPanel';
+import { loadHq, useBestImage } from '../components/hq';
+import { useZoom } from './useZoom';
 
 interface GalleryInfo {
   client_name: string;
@@ -32,6 +34,8 @@ interface GalleryPhoto {
   height: number | null;
   thumb_url: string;
   preview_url: string;
+  /** A larger copy exists; its link is asked for when the photo is opened. */
+  has_hq?: boolean;
   selected: boolean;
   note: string;
   /** Who chose it, when someone in the family did; and whether it was this login. */
@@ -469,6 +473,8 @@ export function GalleryPage() {
   );
 }
 
+const hqPath = (p: GalleryPhoto) => (p.has_hq ? `/client/photos/${p.id}/hq` : null);
+
 function Viewer({ photos, index, onIndex, onClose, onToggle, readOnly }: {
   photos: GalleryPhoto[];
   index: number;
@@ -479,7 +485,6 @@ function Viewer({ photos, index, onIndex, onClose, onToggle, readOnly }: {
 }) {
   const photo = photos[index];
   const [note, setNote] = useState(photo.note);
-  const touchStart = useRef<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const lastIndex = useRef(index);
 
@@ -508,39 +513,52 @@ function Viewer({ photos, index, onIndex, onClose, onToggle, readOnly }: {
     [index, photos.length, onIndex],
   );
 
+  const zoom = useZoom(stage, photo.id, go);
+  const toggleZoom = zoom.toggle;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
+      if (e.key === 'z') toggleZoom();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, onClose]);
+  }, [go, onClose, toggleZoom]);
 
   // Preload neighbours so swiping feels instant.
   useEffect(() => {
     [photos[index + 1], photos[index - 1]].forEach((p) => p && (new Image().src = p.preview_url));
   }, [index, photos]);
 
-  const onTouchStart = (e: TouchEvent) => (touchStart.current = e.touches[0].clientX);
-  const onTouchEnd = (e: TouchEvent) => {
-    if (touchStart.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStart.current;
-    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-    touchStart.current = null;
-  };
+  // The HQ copy replaces the small image once loaded; then the next photo's is fetched ahead.
+  const { src, isHq } = useBestImage(photo.preview_url, hqPath(photo));
+  const next = photos[index + 1];
+  useEffect(() => {
+    const path = next && hqPath(next);
+    if (isHq && path) void loadHq(path);
+  }, [isHq, next]);
 
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
       <div className="viewer-top">
         <span>{index + 1} / {photos.length}</span>
-        <button ref={closeButton} className="viewer-close" onClick={onClose} aria-label="Close">✕</button>
+        <span className="viewer-actions">
+          <button className="viewer-close" onClick={() => toggleZoom()} aria-label={zoom.zoomed ? 'Zoom out' : 'Zoom in'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d={zoom.zoomed ? 'M20 20l-4-4M8 11h6' : 'M20 20l-4-4M8 11h6M11 8v6'} />
+            </svg>
+          </button>
+          <button ref={closeButton} className="viewer-close" onClick={onClose} aria-label="Close">✕</button>
+        </span>
       </div>
-      <div className="viewer-stage" ref={stage} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className={zoom.zoomed ? 'viewer-stage zoomed' : 'viewer-stage'} ref={stage} {...zoom.handlers}>
         <button className="viewer-nav prev" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous photo">‹</button>
-        <img src={photo.preview_url} alt="" />
+        <div className="viewer-zoom" style={zoom.style}>
+          <img src={src} alt="" className={photo.has_hq ? 'fill' : undefined} draggable={false} />
+        </div>
         <button className="viewer-nav next" onClick={() => go(1)} disabled={index === photos.length - 1} aria-label="Next photo">›</button>
       </div>
       <div className="viewer-bottom">

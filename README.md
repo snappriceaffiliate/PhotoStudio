@@ -2,7 +2,8 @@
 
 Studios share a shoot online; clients pick the photos to print; the studio gets the list of
 selected files. Photos are compressed in the browser into one small WebP per photo (at most
-40 KB, used as both thumbnail and preview). RAW originals never leave the studio's computer.
+40 KB, used as both thumbnail and preview) plus an HQ copy (at most 400 KB, 2048 px) that loads
+when a photo is opened. RAW originals never leave the studio's computer.
 Studios can also import from a Google Drive folder shared as "Anyone with the link"
 (set `GOOGLE_API_KEY`); the server then makes the same small images.
 
@@ -97,7 +98,7 @@ backend/            Django project
   apps/studios/     Studio (the tenant)
   apps/accounts/    users (email login, Owner and Staff roles), auth and staff API
   apps/events/      events and albums (row-level security on)
-  apps/photos/      upload manifest, signed upload URLs, 40 KB check, Drive import, photo list, clean-up jobs
+  apps/photos/      upload manifest, signed upload URLs, size checks (40 KB, HQ 400 KB), Drive import, photo list, clean-up jobs
   apps/clients/     client logins, gallery API, selections (limit enforced), submission,
                     selection review, exports (CSV, list, Lightroom, copy scripts), archive
   apps/billing/     plans, subscriptions, trial and plan limits, Razorpay checkout and webhooks
@@ -109,7 +110,7 @@ frontend/           React app (TypeScript, Vite, React Router)
   src/gallery/      client gallery: login, grid, swipe viewer, select, notes, submit
   src/upload/       folder uploader: compress, upload, confirm in batches; pause and resume
   src/auth/         logged-in user state
-  src/compression/  RAW preview extraction, WebP compression to 40 KB, worker pool
+  src/compression/  RAW preview extraction, WebP compression to 40 KB and HQ 400 KB, worker pool
   src/api/          API client (session cookie and CSRF)
 docker/             Dockerfile (dev and production targets), local DB role, SeaweedFS, R2 CORS template
 docs/               deployment guide, security notes, operations runbook

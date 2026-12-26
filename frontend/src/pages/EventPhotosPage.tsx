@@ -6,6 +6,7 @@ import { useConfirm } from '../components/ConfirmDialog';
 import { NotFoundPanel } from '../components/StatusScreens';
 import { SkeletonPhotos } from '../components/Skeletons';
 import { useCloseOnBack } from '../components/useCloseOnBack';
+import { Lightbox } from '../components/Lightbox';
 
 /** One photo on this page, from either the photo list or the client's selection. */
 interface Tile {
@@ -14,6 +15,7 @@ interface Tile {
   name: string;
   thumb: string | null;
   preview: string | null;
+  hasHq: boolean;
   chosen: boolean;
   note: string;
   time: string;
@@ -28,6 +30,7 @@ interface ListPhoto {
   created_at: string;
   thumb_url: string;
   preview_url: string;
+  has_hq?: boolean;
 }
 
 interface ChosenPhoto {
@@ -39,6 +42,7 @@ interface ChosenPhoto {
   chosen_by?: string | null;
   thumb_url: string | null;
   preview_url: string | null;
+  has_hq?: boolean;
 }
 
 interface Album {
@@ -58,12 +62,12 @@ const SORTS = [
 ];
 
 const fromList = (p: ListPhoto): Tile => ({
-  id: p.id, path: p.relative_path, name: p.original_filename, thumb: p.thumb_url, preview: p.preview_url,
+  id: p.id, path: p.relative_path, name: p.original_filename, thumb: p.thumb_url, preview: p.preview_url, hasHq: !!p.has_hq,
   chosen: p.chosen, note: '', time: p.created_at, by: null,
 });
 
 const fromChosen = (p: ChosenPhoto): Tile => ({
-  id: p.photo_id, path: p.relative_path, name: p.filename, thumb: p.thumb_url, preview: p.preview_url,
+  id: p.photo_id, path: p.relative_path, name: p.filename, thumb: p.thumb_url, preview: p.preview_url, hasHq: !!p.has_hq,
   chosen: true, note: p.note, time: p.selected_at, by: p.chosen_by ?? null,
 });
 
@@ -282,10 +286,8 @@ export function EventPhotosPage() {
       )}
 
       {open?.preview && (
-        <div className="lightbox" onClick={() => setOpen(null)}>
-          <img src={open.preview} alt={open.name} />
-          <p>{open.path}{open.note ? ` · Note: ${open.note}` : ''} · click to close</p>
-        </div>
+        <Lightbox key={open.id} photoId={open.id} small={open.preview} hasHq={open.hasHq} name={open.name}
+          caption={`${open.path}${open.note ? ` · Note: ${open.note}` : ''}`} onClose={() => setOpen(null)} />
       )}
     </>
   );
