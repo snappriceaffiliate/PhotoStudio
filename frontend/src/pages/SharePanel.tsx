@@ -30,6 +30,47 @@ interface ProgressInfo {
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'never';
 
+/** Whether clients see the HQ copies. Saved at once, so it works before and after sharing. */
+function HdOption({ event, onChanged }: { event: EventDetail; onChanged: () => void }) {
+  const [on, setOn] = useState(event.client_hd ?? false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => setOn(event.client_hd ?? false), [event.client_hd]);
+
+  async function change(next: boolean) {
+    setOn(next);
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/events/${event.id}`, { method: 'PATCH', body: { client_hd: next } });
+      onChanged();
+    } catch {
+      setOn(!next);
+      setError('Could not save this. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ready = event.hq_count ?? event.photo_count;
+  const hint = !on
+    ? 'Off: the client and family see normal-quality photos.'
+    : ready === 0
+      ? 'No HQ copies yet, so photos open in normal quality until they are added. Choose the same folder again to add them.'
+      : ready < event.photo_count
+        ? `On: ${ready} of ${event.photo_count} photos open in HD. The rest have no HQ copy yet.`
+        : 'On: the client and family see each photo in HD when they open it.';
+  return (
+    <div className="hd-option">
+      <label className="check">
+        <input type="checkbox" checked={on} disabled={busy} aria-describedby="hd-hint" onChange={(e) => void change(e.target.checked)} /> Show photos in HD to the client
+      </label>
+      <p className="field-hint" id="hd-hint" role="status">{hint}</p>
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 /** Share the event with a client, see their progress, and manage their login. */
 export function SharePanel({ event, onChanged }: { event: EventDetail; onChanged: () => void }) {
   const confirm = useConfirm();
@@ -186,6 +227,8 @@ export function SharePanel({ event, onChanged }: { event: EventDetail; onChanged
           ))}
         </ul>
       )}
+
+      {canShare && <HdOption event={event} onChanged={onChanged} />}
 
       {canShare && mustConfirm ? (
         <div className="confirm-first" role="status">

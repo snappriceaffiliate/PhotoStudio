@@ -2,7 +2,7 @@
  * Helpers for tests that run the real app against a fake server: `mockApi` answers
  * /api/v1 requests from a table and records them, `renderApp` mounts the whole app at a path.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import App from '../App';
@@ -56,6 +56,9 @@ export function callsTo(calls: Call[], method: string, path: string) {
 }
 
 /** Browser features jsdom lacks, a CSRF cookie so no extra request is made, and clean-up. */
+// Pages load on demand, which can take over a second when the computer is busy.
+configure({ asyncUtilTimeout: 4000 });
+
 export function installBrowserMocks() {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });

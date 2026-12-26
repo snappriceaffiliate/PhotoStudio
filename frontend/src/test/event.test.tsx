@@ -265,6 +265,31 @@ describe('uploading', () => {
     });
   }
 
+  it('lets the studio choose HD for the client, off at first', async () => {
+    let saved = { ...detail, photo_count: 10, hq_count: 10, client_hd: false };
+    let fail = false;
+    const calls = mockApi(eventRoutes({
+      'GET /api/v1/events/e1': () => saved,
+      'PATCH /api/v1/events/e1': (call: { body: object }) => {
+        if (fail) return reply(500);
+        saved = { ...saved, ...call.body };
+        return saved;
+      },
+    }));
+    renderApp('/events/e1');
+    const box = (await screen.findByLabelText('Show photos in HD to the client')) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getByText(/client and family see normal-quality photos/)).toBeTruthy();
+    fireEvent.click(box);
+    expect(await screen.findByText(/see each photo in HD when they open it/)).toBeTruthy();
+    expect(callsTo(calls, 'PATCH', '/api/v1/events/e1')[0].body).toEqual({ client_hd: true });
+    await waitFor(() => expect(box.disabled).toBe(false));
+    fail = true;
+    fireEvent.click(box);
+    expect(await screen.findByText('Could not save this. Try again.')).toBeTruthy();
+    expect(box.checked).toBe(true);
+  });
+
   it('says when photos have no HQ copy, and how to add them', async () => {
     mockApi(eventRoutes({ 'GET /api/v1/events/e1': { ...detail, photo_count: 10, hq_count: 4 } }));
     renderApp('/events/e1');
