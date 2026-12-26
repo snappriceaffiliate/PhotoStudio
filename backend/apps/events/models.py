@@ -27,6 +27,11 @@ class Event(TenantModel):
     )
     watermark_enabled = models.BooleanField(default=False)
     watermark_text = models.CharField(max_length=80, blank=True)
+    client_hd = models.BooleanField(
+        "show HD to the client",
+        default=False,
+        help_text="Clients see the HQ copy when they open a photo; off means normal quality.",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

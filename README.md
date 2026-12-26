@@ -3,7 +3,8 @@
 Studios share a shoot online; clients pick the photos to print; the studio gets the list of
 selected files. Photos are compressed in the browser into one small WebP per photo (at most
 40 KB, used as both thumbnail and preview) plus an HQ copy (at most 400 KB, 2048 px) that loads
-when a photo is opened. RAW originals never leave the studio's computer.
+when a photo is opened: always for the studio, and for clients when the studio turns on
+"Show photos in HD to the client" for the event. RAW originals never leave the studio's computer.
 Studios can also import from a Google Drive folder shared as "Anyone with the link"
 (set `GOOGLE_API_KEY`); the server then makes the same small images.
 

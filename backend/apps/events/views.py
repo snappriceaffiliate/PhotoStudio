@@ -33,6 +33,7 @@ class EventSerializer(serializers.ModelSerializer):
             "expires_at",
             "watermark_enabled",
             "watermark_text",
+            "client_hd",
             "photo_count",
             "hq_count",
             "selected_count",

@@ -99,14 +99,41 @@ class TestClientViewing:
         first, second = photo_ids(guest)[:2]
         with tenancy.bypass_rls():
             Photo.objects.filter(pk=first).update(hq_key="k/hq.webp", hq_bytes=1)
+            Event.objects.filter(pk=shared["event"].pk).update(client_hd=True)
         listed = {p["id"]: p for p in guest.json("get", "/api/v1/client/photos").json()["results"]}
         assert (listed[first]["has_hq"], listed[second]["has_hq"]) == (True, False)
         assert "k/hq.webp?" in guest.json("get", f"/api/v1/client/photos/{first}/hq").json()["url"]
         assert guest.json("get", f"/api/v1/client/photos/{second}/hq").status_code == 404
 
+    def test_normal_quality_until_the_studio_turns_hd_on(self, api, shared):  # noqa: F811
+        guest, studio = shared["guest"], api
+        first = photo_ids(guest)[0]
+        with tenancy.bypass_rls():
+            Photo.objects.filter(pk=first).update(hq_key="k/hq.webp", hq_bytes=1)
+        event_url = f"/api/v1/events/{shared['event'].pk}"
+        hq_url = f"/api/v1/client/photos/{first}/hq"
+
+        def client_sees_hq():
+            listed = guest.json("get", "/api/v1/client/photos").json()["results"]
+            flag = next(p["has_hq"] for p in listed if p["id"] == first)
+            assert guest.json("get", hq_url).status_code == (200 if flag else 404)
+            return flag
+
+        assert studio.json("get", event_url).json()["client_hd"] is False
+        assert client_sees_hq() is False
+        # The studio itself always sees HQ.
+        assert studio.json("get", f"/api/v1/photos/{first}/hq").status_code == 200
+        assert studio.json("patch", event_url, {"client_hd": True}).json()["client_hd"] is True
+        assert client_sees_hq() is True
+        studio.json("patch", event_url, {"client_hd": False})
+        assert client_sees_hq() is False
+
     def test_not_for_other_events_or_logged_out_visitors(self, shared, client):  # noqa: F811
         with tenancy.bypass_rls():
-            other = Event.objects.create(studio=shared["event"].studio, title="Other")
+            Event.objects.filter(pk=shared["event"].pk).update(client_hd=True)
+            other = Event.objects.create(
+                studio=shared["event"].studio, title="Other", client_hd=True
+            )
             photo = Photo.objects.create(
                 studio=other.studio,
                 event=other,
