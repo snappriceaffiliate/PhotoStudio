@@ -69,7 +69,7 @@ export function ClientLoginPage() {
   return (
     <AuthLayout title="Open your photo gallery">
       <form onSubmit={onSubmit} noValidate>
-        <p className="muted">Use the username and password from the studio's email.</p>
+        <p className="muted">Use the username and password in the message you were sent.</p>
         <FormMessage error={error} />
         <Field label="Username" name="username" required autoComplete="username" autoCapitalize="none" errors={fields}
           value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
