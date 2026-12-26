@@ -20,6 +20,13 @@ urlpatterns = [
     path(
         "uploads/<uuid:upload_id>/confirm", views.UploadConfirmView.as_view(), name="upload-confirm"
     ),
+    path("uploads/<uuid:upload_id>/hq-urls", views.HqUrlsView.as_view(), name="upload-hq-urls"),
+    path(
+        "uploads/<uuid:upload_id>/hq-confirm",
+        views.HqConfirmView.as_view(),
+        name="upload-hq-confirm",
+    ),
+    path("photos/<uuid:photo_id>/hq", views.PhotoHqView.as_view(), name="photo-hq"),
     path(
         "uploads/<uuid:upload_id>/complete",
         views.UploadCompleteView.as_view(),

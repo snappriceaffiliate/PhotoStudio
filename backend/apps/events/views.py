@@ -14,6 +14,7 @@ from .models import Album, Event
 
 class EventSerializer(serializers.ModelSerializer):
     photo_count = serializers.IntegerField(read_only=True, default=0)
+    hq_count = serializers.IntegerField(read_only=True, default=0)
     selected_count = serializers.IntegerField(read_only=True, default=0)
     cover_url = serializers.SerializerMethodField()
 
@@ -33,6 +34,7 @@ class EventSerializer(serializers.ModelSerializer):
             "watermark_enabled",
             "watermark_text",
             "photo_count",
+            "hq_count",
             "selected_count",
             "cover_url",
             "created_at",
@@ -73,6 +75,9 @@ class EventViewSet(viewsets.ModelViewSet):
         )
         return Event.objects.for_studio(self.request.studio_id).annotate(
             photo_count=Count("photos", filter=Q(photos__status="ready"), distinct=True),
+            hq_count=Count(
+                "photos", filter=Q(photos__status="ready") & ~Q(photos__hq_key=""), distinct=True
+            ),
             selected_count=Count("selections", distinct=True),
             cover_key=Subquery(first_photo.values("thumb_key")[:1]),
         )

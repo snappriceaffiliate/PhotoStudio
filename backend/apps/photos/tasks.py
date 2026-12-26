@@ -56,8 +56,11 @@ def remove_archived_images(timestamp: int) -> int:
             ):
                 for key in photo.stored_keys():
                     storage.delete_object(key)
-                photo.status, photo.preview_key, photo.thumb_key = Photo.Status.REMOVED, "", ""
-                photo.save(update_fields=["status", "preview_key", "thumb_key", "updated_at"])
+                photo.status = Photo.Status.REMOVED
+                photo.preview_key = photo.thumb_key = photo.hq_key = ""
+                photo.save(
+                    update_fields=["status", "preview_key", "thumb_key", "hq_key", "updated_at"]
+                )
                 removed += 1
             event.photos_deleted_at = timezone.now()
             event.save(update_fields=["photos_deleted_at", "updated_at"])
@@ -83,12 +86,53 @@ DRIVE_WORKERS = 6
 MAX_LISTED_FAILURES = 100
 
 
-def _import_one(file, watermark: str, key: str) -> tuple[int, int, int]:
-    """Fetches one photo from Drive, makes its image and stores it. Runs in a worker thread
-    and touches no database rows."""
-    image, width, height = drive.make_image(drive.source_image(file), watermark)
+def _import_one(file, watermark: str, key: str, hq_key: str) -> tuple[int, int, int, int | None]:
+    """Fetches one photo from Drive, makes its two images and stores them. Runs in a worker
+    thread and touches no database rows. The last value is the HQ copy's size, or None if it
+    could not be made: the photo is still usable without it."""
+    data = drive.source_image(file)
+    image, width, height = drive.make_image(data, watermark)
     storage.put_object(key, image, "image/webp")
-    return len(image), width, height
+    try:
+        hq_bytes = _store_hq(data, watermark, hq_key)
+    except Exception as error:
+        logger.warning("No HQ copy for Drive file %s: %s", file.id, error)
+        hq_bytes = None
+    return len(image), width, height, hq_bytes
+
+
+def _store_hq(data: bytes, watermark: str, hq_key: str) -> int:
+    hq = drive.make_hq_image(data, watermark)
+    storage.put_object(hq_key, hq, "image/webp")
+    return len(hq)
+
+
+def _add_missing_hq(job: "DriveImport", files, existing: dict, watermark: str) -> None:
+    """HQ copies for photos that were already in the event without one."""
+
+    def work(file, hq_key: str) -> int:
+        return _store_hq(drive.source_image(file), watermark, hq_key)
+
+    with ThreadPoolExecutor(max_workers=DRIVE_WORKERS) as pool:
+        futures = {
+            pool.submit(work, file, existing[file.path].final_hq_key()): existing[file.path]
+            for file in files
+        }
+        for future in as_completed(futures):
+            photo = futures[future]
+            try:
+                size = future.result()
+            except Exception as error:
+                logger.warning("No HQ copy for photo %s: %s", photo.pk, error)
+            else:
+                key = photo.final_hq_key()
+                if Photo.objects.filter(pk=photo.pk, status=Photo.Status.READY).update(
+                    hq_key=key, hq_bytes=size
+                ):
+                    job.hq_added += 1
+                else:  # deleted or archived meanwhile
+                    storage.delete_object(key)
+            job.save(update_fields=["hq_added", "updated_at"])
 
 
 @app.task(name="photos.import_drive_folder")
@@ -96,7 +140,7 @@ def import_drive_folder(import_id: str) -> dict:
     """Imports every photo of a shared Google Drive folder into the event.
 
     Photos already in the event (same folder path) are skipped, so running the same folder
-    again only adds what is new. Progress is saved as it goes for the event page to show.
+    again only adds what is new (and missing HQ copies). Progress is saved as it goes for the event page to show.
     """
     from apps.billing import entitlements
     from apps.events.models import Event
@@ -126,6 +170,14 @@ def import_drive_folder(import_id: str) -> dict:
             f for f in files if getattr(existing.get(f.path), "status", None) != Photo.Status.READY
         ]
         job.skipped = len(files) - len(todo)
+        without_hq = [
+            f
+            for f in files
+            if f.path in existing
+            and existing[f.path].status == Photo.Status.READY
+            and not existing[f.path].hq_key
+        ]
+        job.hq_total = len(without_hq)
         room = (
             entitlements.photo_limit(event.studio_id)
             - photos.exclude(relative_path__in=[f.path for f in todo]).count()
@@ -161,13 +213,19 @@ def import_drive_folder(import_id: str) -> dict:
         storage.internal_client()  # create the shared client once, before the threads use it
         with ThreadPoolExecutor(max_workers=DRIVE_WORKERS) as pool:
             futures = {
-                pool.submit(_import_one, file, watermark, rows[file.id].final_key()): file
+                pool.submit(
+                    _import_one,
+                    file,
+                    watermark,
+                    rows[file.id].final_key(),
+                    rows[file.id].final_hq_key(),
+                ): file
                 for file in todo
             }
             for future in as_completed(futures):
                 file, photo = futures[future], rows[futures[future].id]
                 try:
-                    size, width, height = future.result()
+                    size, width, height, hq_bytes = future.result()
                 except Exception as error:
                     reason = (
                         str(error)
@@ -187,9 +245,13 @@ def import_drive_folder(import_id: str) -> dict:
                     )
                     photo.preview_bytes, photo.thumb_bytes = size, None
                     photo.width, photo.height = width, height
+                    photo.hq_key = photo.final_hq_key() if hq_bytes else ""
+                    photo.hq_bytes = hq_bytes
                     job.imported += 1
                 photo.save()
                 job.save(update_fields=["imported", "failed", "failures", "updated_at"])
+
+        _add_missing_hq(job, without_hq, existing, watermark)
 
         job.status, job.finished_at = DriveImport.Status.DONE, timezone.now()
         job.save()

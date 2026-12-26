@@ -384,6 +384,7 @@ class ClientPhotosView(ClientView):
                         "height": p.height,
                         "thumb_url": storage.signed_download_url(p.thumb_key),
                         "preview_url": storage.signed_download_url(p.preview_key),
+                        "has_hq": bool(p.hq_key),
                         "selected": p.pk in notes,
                         "note": notes.get(p.pk, ""),
                         "chosen_by": chosen[p.pk][2] if p.pk in chosen else None,
@@ -393,6 +394,21 @@ class ClientPhotosView(ClientView):
                 ],
             }
         )
+
+
+class ClientPhotoHqView(ClientView):
+    """A signed URL for the HQ copy, asked for when the client opens the photo: clients browse
+    far longer than a signed URL lasts, so one sent with the list would often have expired."""
+
+    def get(self, request, photo_id):
+        event = request.client.event
+        photo = get_object_or_404(
+            Photo.objects.for_studio(event.studio_id).exclude(hq_key=""),
+            pk=photo_id,
+            event=event,
+            status=Photo.Status.READY,
+        )
+        return Response({"url": storage.signed_download_url(photo.hq_key)})
 
 
 class NoteRequest(serializers.Serializer):
@@ -583,6 +599,7 @@ class EventSelectionView(APIView):
                     "chosen_by": selection.client_access.client_name
                     if selection.client_access_id
                     else None,
+                    "has_hq": has_images and bool(photo.hq_key),
                     "thumb_url": storage.signed_download_url(photo.thumb_key)
                     if has_images
                     else None,

@@ -1,4 +1,4 @@
-import type { CompressOptions, CompressResult } from './compress';
+import type { CompressOptions, CompressResult, ImageKind } from './compress';
 import type { WorkerRequest } from './compress.worker';
 
 export type PoolOutcome =
@@ -16,7 +16,7 @@ interface Job {
 export class CompressionPool {
   private workers: Worker[] = [];
   private idle: Worker[] = [];
-  private queue: { file: File; path: string; resolve: Job['resolve'] }[] = [];
+  private queue: { file: File; path: string; kind: ImageKind; resolve: Job['resolve'] }[] = [];
   private running = new Map<number, Job>();
   private nextId = 1;
   private options: CompressOptions;
@@ -42,9 +42,9 @@ export class CompressionPool {
     }
   }
 
-  compress(file: File, path: string): Promise<PoolOutcome> {
+  compress(file: File, path: string, kind: ImageKind = 'small'): Promise<PoolOutcome> {
     return new Promise((resolve) => {
-      this.queue.push({ file, path, resolve });
+      this.queue.push({ file, path, kind, resolve });
       this.pump();
     });
   }
@@ -55,7 +55,7 @@ export class CompressionPool {
       const next = this.queue.shift()!;
       const id = this.nextId++;
       this.running.set(id, { ...next, started: performance.now() });
-      const request: WorkerRequest = { id, file: next.file, path: next.path, options: this.options };
+      const request: WorkerRequest = { id, file: next.file, path: next.path, options: this.options, kind: next.kind };
       worker.postMessage(request);
     }
   }

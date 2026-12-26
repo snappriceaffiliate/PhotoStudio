@@ -4,6 +4,8 @@
  * Each photo is compressed in a web worker into one small WebP image (at most 40 KB, used as
  * both thumbnail and preview), sent straight to storage with a signed URL, then confirmed.
  * Work runs in batches: the next batch compresses while the current one uploads.
+ * Once every small image is in, and the event can be shared, a second pass sends the HQ
+ * copies (at most 400 KB) that are shown when a photo is opened.
  * The run is resumable: choosing the same folder again skips photos already stored.
  */
 import { api } from '../api/client';
@@ -13,6 +15,7 @@ import { CompressionPool, defaultPoolSize } from '../compression/pool';
 export const SUPPORTED_EXTENSIONS = new Set([...RAW_EXTENSIONS, ...JPEG_EXTENSIONS]);
 const REGISTER_CHUNK = 2000;
 const BATCH = 12;
+const HQ_BATCH = 8;
 const PUT_CONCURRENCY = 6;
 const RETRIES = 3;
 
@@ -27,7 +30,7 @@ export interface Failure {
 }
 
 export interface Progress {
-  phase: 'preparing' | 'uploading' | 'paused' | 'finishing' | 'done' | 'cancelled' | 'error';
+  phase: 'preparing' | 'uploading' | 'hq' | 'paused' | 'finishing' | 'done' | 'cancelled' | 'error';
   total: number;
   alreadyUploaded: number;
   /** Photos compressed so far (or that failed to compress): moves with every photo. */
@@ -37,6 +40,10 @@ export interface Progress {
   /** Photos the server has checked and accepted. */
   done: number;
   failures: Failure[];
+  /** The second pass: photos that need an HQ copy, those handled so far, and those that got none. */
+  hqTotal: number;
+  hqSent: number;
+  hqMissed: number;
   bytesSent: number;
   startedAt: number;
   message?: string;
@@ -46,6 +53,7 @@ interface Registered {
   id: string;
   relative_path: string;
   status: 'pending' | 'ready' | 'failed';
+  has_hq?: boolean;
 }
 
 /** Paths relative to the chosen folder: the folder's own name is dropped. */
@@ -101,11 +109,13 @@ export class EventUploader {
   private paused = false;
   private cancelled = false;
   private progress: Progress;
+  /** What a resumed run goes back to. */
+  private working: 'uploading' | 'hq' = 'uploading';
   private readonly onProgress: (p: Progress) => void;
 
   constructor(onProgress: (p: Progress) => void) {
     this.onProgress = onProgress;
-    this.progress = { phase: 'preparing', total: 0, alreadyUploaded: 0, prepared: 0, sent: 0, done: 0, failures: [], bytesSent: 0, startedAt: Date.now() };
+    this.progress = { phase: 'preparing', total: 0, alreadyUploaded: 0, prepared: 0, sent: 0, done: 0, failures: [], hqTotal: 0, hqSent: 0, hqMissed: 0, bytesSent: 0, startedAt: Date.now() };
   }
 
   pause() {
@@ -115,7 +125,7 @@ export class EventUploader {
 
   resume() {
     this.paused = false;
-    this.emit({ phase: 'uploading' });
+    this.emit({ phase: this.working });
   }
 
   cancel() {
@@ -165,6 +175,7 @@ export class EventUploader {
           if (this.cancelled) break;
           await this.uploadBatch(uploadId, compressed, registered);
         }
+        if (!this.cancelled) await this.sendHqCopies(uploadId, pool, files, registered);
       } finally {
         pool.terminate();
       }
@@ -192,6 +203,70 @@ export class EventUploader {
       else this.fail(o.path, o.error);
     }
     return ok;
+  }
+
+  /**
+   * The second pass. A problem here never fails the upload: the photos are already in the event
+   * and show their small image, and choosing the same folder again adds what is missing.
+   */
+  private async sendHqCopies(uploadId: string, pool: CompressionPool, files: UploadFile[], registered: Map<string, Registered>) {
+    const todo = files.filter((f) => {
+      const row = registered.get(f.path);
+      return row?.status === 'ready' && !row.has_hq;
+    });
+    if (!todo.length) return;
+    this.working = 'hq';
+    this.emit({ phase: this.paused ? 'paused' : 'hq', hqTotal: todo.length, startedAt: Date.now() });
+
+    const compress = (batch: UploadFile[]) => Promise.all(batch.map((f) => pool.compress(f.file, f.path, 'hq')));
+    let compressing = compress(todo.slice(0, HQ_BATCH));
+    for (let start = 0; start < todo.length; start += HQ_BATCH) {
+      const outcomes = await compressing;
+      const next = todo.slice(start + HQ_BATCH, start + 2 * HQ_BATCH);
+      compressing = compress(next);
+      await this.waitWhilePaused();
+      if (this.cancelled) return;
+      const blobs = new Map<string, Blob>();
+      for (const o of outcomes) if (o.ok) blobs.set(registered.get(o.path)!.id, o.result.preview.blob);
+      let accepted = 0;
+      try {
+        accepted = await this.uploadHqBatch(uploadId, blobs);
+      } catch {
+        // The connection or the server is gone, after retries: leave the rest for another run.
+        this.emit({ hqMissed: this.progress.hqMissed + todo.length - start });
+        return;
+      }
+      this.emit({
+        hqSent: this.progress.hqSent + outcomes.length,
+        hqMissed: this.progress.hqMissed + outcomes.length - accepted,
+      });
+    }
+  }
+
+  private async uploadHqBatch(uploadId: string, blobs: Map<string, Blob>): Promise<number> {
+    if (!blobs.size) return 0;
+    const { urls } = await withRetry(() =>
+      api<{ urls: { id: string; url: string }[] }>(`/uploads/${uploadId}/hq-urls`, {
+        method: 'POST',
+        body: { photo_ids: [...blobs.keys()] },
+      }),
+    );
+    const sent: string[] = [];
+    await runLimited(urls, PUT_CONCURRENCY, async (u) => {
+      const blob = blobs.get(u.id)!;
+      try {
+        await putObject(u.url, blob);
+        sent.push(u.id);
+        this.emit({ bytesSent: this.progress.bytesSent + blob.size });
+      } catch {
+        // Counted as missed: it will not be among the accepted ones.
+      }
+    });
+    if (!sent.length) throw new Error('No HQ copy could be sent');
+    const { accepted } = await withRetry(() =>
+      api<{ accepted: string[] }>(`/uploads/${uploadId}/hq-confirm`, { method: 'POST', body: { photo_ids: sent } }),
+    );
+    return accepted.length;
   }
 
   private async uploadBatch(uploadId: string, items: { path: string; result: CompressResult }[], registered: Map<string, Registered>) {
@@ -229,7 +304,10 @@ export class EventUploader {
     );
     let ready = 0;
     for (const r of results) {
-      if (r.status === 'ready') ready += 1;
+      if (r.status === 'ready') {
+        ready += 1;
+        registered.get(r.relative_path)!.status = 'ready';
+      }
       else this.fail(r.relative_path, r.failure_reason || 'Not accepted by the server');
     }
     this.emit({ done: this.progress.done + ready });

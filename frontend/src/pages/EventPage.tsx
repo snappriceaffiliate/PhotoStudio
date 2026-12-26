@@ -9,6 +9,7 @@ import { duplicateNames, EventUploader, toUploadFiles, type Progress, type Uploa
 import { ArchivePanel, SelectionPanel } from './SelectionPanel';
 import { SharePanel } from './SharePanel';
 import { useCloseOnBack } from '../components/useCloseOnBack';
+import { Lightbox } from '../components/Lightbox';
 
 export interface EventDetail {
   id: string;
@@ -20,6 +21,8 @@ export interface EventDetail {
   watermark_enabled: boolean;
   watermark_text: string;
   photo_count: number;
+  /** How many of them also have an HQ copy. */
+  hq_count?: number;
 }
 
 interface Album {
@@ -34,6 +37,7 @@ interface PhotoItem {
   original_filename: string;
   thumb_url: string;
   preview_url: string;
+  has_hq?: boolean;
 }
 
 interface PhotoPage {
@@ -247,7 +251,7 @@ function UploadPanel({ event, albums, onEventChange, onProgress, onFinished }: {
   const [albumId, setAlbumId] = useState('');
   const [progress, setProgress] = useState<Progress | null>(null);
   const lastRefresh = useRef(0);
-  const active = progress && ['preparing', 'uploading', 'paused', 'finishing'].includes(progress.phase);
+  const active = progress && ['preparing', 'uploading', 'hq', 'paused', 'finishing'].includes(progress.phase);
 
   useEffect(() => {
     folderInput.current?.setAttribute('webkitdirectory', '');
@@ -317,7 +321,10 @@ function UploadPanel({ event, albums, onEventChange, onProgress, onFinished }: {
   const elapsed = progress ? (Date.now() - progress.startedAt) / 1000 : 0;
   const perSecond = elapsed > 0 ? finished / elapsed : 0;
   const eta = perSecond > 0 ? (remaining - finished) / perSecond : NaN;
-  const percent = progress?.phase === 'done'
+  // The second pass, for the HQ copies, has its own bar: by then the event can be shared.
+  const inHq = !!progress && progress.hqTotal > 0 && (progress.phase === 'hq' || progress.phase === 'paused');
+  const hqEta = progress && progress.hqSent > 0 ? ((progress.hqTotal - progress.hqSent) * elapsed) / progress.hqSent : NaN;
+  const percent = inHq ? Math.round((progress.hqSent / progress.hqTotal) * 100) : progress?.phase === 'done'
     ? 100
     : remaining > 0 ? Math.min(100, Math.round(((progress!.prepared + progress!.sent) / (2 * remaining)) * 100)) : 0;
 
@@ -325,9 +332,17 @@ function UploadPanel({ event, albums, onEventChange, onProgress, onFinished }: {
     <section className="panel">
       <h2>Upload photos</h2>
       <p className="muted">
-        Choose the event's folder. Photos are compressed on this computer first, so only small previews are
-        uploaded; RAW originals stay here. You can choose the same folder again later to finish an interrupted upload.
+        Choose the event's folder. Photos are compressed on this computer first; your originals stay here. Small
+        previews go up first so you can share quickly, then HQ copies for when a client opens a photo. You can choose
+        the same folder again later to finish an interrupted upload.
       </p>
+      {!active && !drive.running && event.photo_count > 0 && (event.hq_count ?? event.photo_count) < event.photo_count && (
+        <p className="warning">
+          {event.photo_count - event.hq_count!} of {event.photo_count} photos have no HQ copy, so clients see a smaller
+          version of them. Choose the same folder (or import the same Drive folder) again to add HQ copies. Your
+          client's choices are kept.
+        </p>
+      )}
 
       {!active && (
         <div className="controls">
@@ -407,11 +422,17 @@ function UploadPanel({ event, albums, onEventChange, onProgress, onFinished }: {
           </div>
           <p>
             {progress.phase === 'preparing' && 'Preparing…'}
-            {(progress.phase === 'uploading' || progress.phase === 'paused') &&
+            {inHq &&
+              `All photos are in, so you can share the event now. Adding HQ copies: ${progress.hqSent} of ${progress.hqTotal}${progress.phase === 'paused' ? ' · paused' : ''}${hqEta ? ` · about ${formatDuration(hqEta)} left` : ''}. Keep this page open.`}
+            {!inHq && (progress.phase === 'uploading' || progress.phase === 'paused') &&
               `${progress.sent} of ${remaining} uploaded · ${progress.prepared} prepared${progress.phase === 'paused' ? ' · paused' : ''}${eta ? ` · about ${formatDuration(eta)} left` : ''}`}
             {progress.phase === 'finishing' && 'Finishing…'}
             {progress.phase === 'done' && `Done: ${progress.done} uploaded.`}
-            {progress.phase === 'cancelled' && `Stopped after ${progress.done} photos. Choose the folder again to continue.`}
+            {progress.phase === 'done' && progress.hqTotal > 0 && ` ${progress.hqTotal - progress.hqMissed} HQ copies added.`}
+            {progress.phase === 'done' && progress.hqMissed > 0 && ` ${progress.hqMissed} could not be added; choose the folder again to retry.`}
+            {progress.phase === 'cancelled' && (progress.hqTotal > 0
+              ? 'Stopped. All photos are in, but some have no HQ copy yet. Choose the folder again to add them.'
+              : `Stopped after ${progress.done} photos. Choose the folder again to continue.`)}
             {progress.phase === 'error' && <span className="error">Upload stopped: {progress.message}. Choose the folder again to continue.</span>}
             {progress.alreadyUploaded > 0 && ` ${progress.alreadyUploaded} were already uploaded and were skipped.`}
           </p>
@@ -445,6 +466,8 @@ interface DriveImport {
   total: number;
   imported: number;
   skipped: number;
+  hq_total?: number;
+  hq_added?: number;
   failed: number;
   failures: { path: string; reason: string }[];
   error: string;
@@ -521,8 +544,11 @@ function DriveImportBox({ drive, albums, albumId, onAlbum, onImport }: {
   onImport: () => void;
 }) {
   const job = drive.job;
-  const toDo = job ? Math.max(0, job.total - job.skipped) : 0;
-  const handled = job ? job.imported + job.failed : 0;
+  const newPhotos = job ? Math.max(0, job.total - job.skipped) : 0;
+  const hqTotal = job?.hq_total ?? 0;
+  const hqAdded = job?.hq_added ?? 0;
+  const toDo = newPhotos + hqTotal;
+  const handled = job ? job.imported + job.failed + hqAdded : 0;
   const percent = job?.status === 'done' ? 100 : toDo > 0 ? Math.min(100, Math.round((handled / toDo) * 100)) : 0;
   return (
     <div className="drive-import">
@@ -531,7 +557,8 @@ function DriveImportBox({ drive, albums, albumId, onAlbum, onImport }: {
         <>
           <p className="muted">
             In Google Drive, share the event folder as “Anyone with the link”, then paste the link here. PickSnap
-            copies small previews; your originals stay in Drive. Importing the same folder again adds only new photos.
+            makes its own preview and HQ copies; your originals stay in Drive, and you can stop sharing the folder once
+            the import finishes. Importing the same folder again adds only new photos and missing HQ copies.
           </p>
           <div className="drive-row">
             <div className="field">
@@ -566,11 +593,12 @@ function DriveImportBox({ drive, albums, albumId, onAlbum, onImport }: {
           <p>
             {job.status === 'queued' && 'Starting the import…'}
             {job.status === 'running' && (job.total
-              ? `Importing ${job.folder_name ? `“${job.folder_name}”` : 'the folder'}: ${job.imported} of ${toDo} imported. You can leave this page; the import continues.`
+              ? `Importing ${job.folder_name ? `“${job.folder_name}”` : 'the folder'}: ${newPhotos ? `${job.imported} of ${newPhotos} imported` : ''}${newPhotos && hqTotal ? ', ' : ''}${hqTotal ? `${hqAdded} of ${hqTotal} HQ copies added` : ''}. You can leave this page; the import continues.`
               : 'Reading the folder from Google Drive…')}
             {job.status === 'done' &&
               `Last import${job.folder_name ? ` from “${job.folder_name}”` : ''}: ${job.imported} imported` +
               (job.skipped ? `, ${job.skipped} already here` : '') +
+              (hqAdded ? `, ${hqAdded} HQ copies added` : '') +
               (job.failed ? `, ${job.failed} could not be imported` : '') + '.'}
             {job.status === 'failed' && <span className="error">Import stopped: {job.error}</span>}
           </p>
@@ -632,10 +660,8 @@ function PhotoGrid({ eventId, version }: { eventId: string; version: number }) {
         </p>
       )}
       {open && (
-        <div className="lightbox" onClick={() => setOpen(null)}>
-          <img src={open.preview_url} alt={open.original_filename} />
-          <p>{open.relative_path} · click to close</p>
-        </div>
+        <Lightbox key={open.id} photoId={open.id} small={open.preview_url} hasHq={!!open.has_hq}
+          name={open.original_filename} caption={open.relative_path} onClose={() => setOpen(null)} />
       )}
     </section>
   );

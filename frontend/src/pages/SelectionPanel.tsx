@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { deleteEventAfterConfirm } from './eventActions';
 import { useConfirm } from '../components/ConfirmDialog';
 import { useCloseOnBack } from '../components/useCloseOnBack';
+import { Lightbox } from '../components/Lightbox';
 
 const PREVIEW_COUNT = 10;
 
@@ -16,6 +17,7 @@ interface SelectedPhoto {
   note: string;
   thumb_url: string | null;
   preview_url: string | null;
+  has_hq?: boolean;
 }
 
 interface SelectionData {
@@ -117,10 +119,8 @@ export function SelectionPanel({ eventId, version, status }: { eventId: string; 
         </p>
       )}
       {open?.preview_url && (
-        <div className="lightbox" onClick={() => setOpen(null)}>
-          <img src={open.preview_url} alt={open.filename} />
-          <p>{open.relative_path}{open.note ? ` · Note: ${open.note}` : ''} · click to close</p>
-        </div>
+        <Lightbox key={open.photo_id} photoId={open.photo_id} small={open.preview_url} hasHq={!!open.has_hq} name={open.filename}
+          caption={`${open.relative_path}${open.note ? ` · Note: ${open.note}` : ''}`} onClose={() => setOpen(null)} />
       )}
     </section>
   );

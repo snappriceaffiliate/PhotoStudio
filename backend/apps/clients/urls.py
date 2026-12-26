@@ -46,6 +46,11 @@ urlpatterns = [
     ),
     path("client/photos", views.ClientPhotosView.as_view(), name="client-photos"),
     path(
+        "client/photos/<uuid:photo_id>/hq",
+        views.ClientPhotoHqView.as_view(),
+        name="client-photo-hq",
+    ),
+    path(
         "client/selections/<uuid:photo_id>",
         views.ClientSelectionView.as_view(),
         name="client-selection",

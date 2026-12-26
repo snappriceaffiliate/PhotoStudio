@@ -215,6 +215,8 @@ S3_REGION = os.environ.get("S3_REGION", "auto")
 # Every stored image must fit under this limit.
 # One small WebP per photo, used as thumbnail and preview. Clarity matters less than size.
 MAX_IMAGE_BYTES = 40 * 1024
+# The larger HQ copy of each photo, loaded only when someone opens the photo.
+MAX_HQ_BYTES = 400 * 1024
 
 # Importing from shared Google Drive folders. Empty: the import option is hidden.
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
