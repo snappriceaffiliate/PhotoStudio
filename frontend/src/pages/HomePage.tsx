@@ -1,5 +1,5 @@
 /**
- * The public home page at picksnap.in: what PickSnap does for wedding studios, how it works,
+ * The Photo Selection page at picksnap.in/photo-selection: what it does for wedding studios, how it works,
  * plans and questions. One orchestrated entrance (the hero) and a few scroll reveals, all GSAP,
  * and nothing moves for people who turn motion off.
  */
@@ -11,6 +11,7 @@ import { useGSAP } from '@gsap/react';
 import { api } from '../api/client';
 import { CONTACT_EMAIL, HeartIcon, Logo } from '../components/Brand';
 import { whenMotionAllowed } from '../components/motion';
+import { usePageTitle } from '../components/usePageTitle';
 import brideRed800 from '../assets/home/bride-red-800.webp';
 import brideRed1400 from '../assets/home/bride-red-1400.webp';
 import coupleDark800 from '../assets/home/couple-dark-800.webp';
@@ -102,6 +103,7 @@ function usePlans() {
 }
 
 export function HomePage() {
+  usePageTitle('PickSnap: client photo selection for wedding studios');
   const root = useRef<HTMLDivElement>(null);
   const plans = usePlans();
   const [scrolled, setScrolled] = useState(false);

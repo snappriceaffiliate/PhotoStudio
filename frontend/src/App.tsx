@@ -5,6 +5,8 @@ import { NotFoundPage } from './components/StatusScreens';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/AuthPages';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
+import { MyProductsPage } from './market/MyProductsPage';
+import { ProductFormPage } from './market/ProductFormPage';
 import { BillingPage } from './pages/BillingPage';
 import { EventPage } from './pages/EventPage';
 import { EventPhotosPage } from './pages/EventPhotosPage';
@@ -16,16 +18,23 @@ import { EventsPage, StaffPage } from './pages/StudioPages';
 
 // The Sprint 0 spike page is only bundled into development builds.
 const SpikePage = import.meta.env.DEV ? lazy(() => import('./spike/SpikePage')) : null;
-// The public home page is only loaded by visitors who are not logged in.
+// The public pages are only loaded by the visitors who open them.
 const HomePage = lazy(() => import('./pages/HomePage'));
+const PortalPage = lazy(() => import('./pages/PortalPage'));
+const ProductsPage = lazy(() => import('./market/ProductsPage'));
+const ProductPage = lazy(() => import('./market/ProductPage'));
 
 export default function App() {
   return (
     <ConfirmProvider>
     <Routes>
-      <Route path="/" element={<GuestOnly><Suspense fallback={<Loading />}><HomePage /></Suspense></GuestOnly>} />
+      <Route path="/" element={<GuestOnly><Suspense fallback={<Loading />}><PortalPage /></Suspense></GuestOnly>} />
+      <Route path="/photo-selection" element={<Suspense fallback={<Loading />}><HomePage /></Suspense>} />
+      <Route path="/products" element={<Suspense fallback={<Loading />}><ProductsPage /></Suspense>} />
+      <Route path="/products/:productId" element={<Suspense fallback={<Loading />}><ProductPage /></Suspense>} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
+      <Route path="/signup/vendor" element={<GuestOnly><SignupPage vendor /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -35,6 +44,9 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
         <Route path="/events/:eventId/photos" element={<EventPhotosPage />} />
+        <Route path="/my-products" element={<MyProductsPage />} />
+        <Route path="/my-products/new" element={<ProductFormPage />} />
+        <Route path="/my-products/:productId" element={<ProductFormPage />} />
         <Route path="/staff" element={<StaffPage />} />
         <Route path="/reminders" element={<RemindersPage />} />
         <Route path="/billing" element={<BillingPage />} />

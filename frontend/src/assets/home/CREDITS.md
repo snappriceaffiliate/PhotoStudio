@@ -12,3 +12,5 @@ required; credited here anyway). Resized and compressed to WebP for the website.
 | couple-mandap | Supriyo Raii | https://www.pexels.com/photo/bride-and-groom-dressed-traditional-indian-clothes-19613670/ (Pexels License) |
 | mehendi-hands | Love Arya | https://unsplash.com/photos/hands-with-henna-holding-in-celebration-SUwPo4ErQCc (Unsplash License) |
 | couple-dark | Mohit Maru | https://unsplash.com/photos/wedding-couple-in-traditional-attire-NCrvRQdvTx8 (Unsplash License) |
+| gear-lineup | see source page | https://unsplash.com/photos/several-cameras-and-lenses-arranged-in-a-line-zuifxKrrc90 (Unsplash License) |
+| studio-lights | see source page | https://unsplash.com/photos/camera-studio-set-up-aS4Duj2j7r4 (Unsplash License) |

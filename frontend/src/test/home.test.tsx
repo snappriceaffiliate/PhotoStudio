@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The public home page at "/". */
+/** The Photo Selection page, and where "/" leads. */
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { installBrowserMocks, mockApi, owner, renderApp, session } from './harness';
@@ -19,7 +19,7 @@ describe('home page', () => {
   it('shows visitors what PickSnap does, with the trial length and plans from the server', async () => {
     const { routes } = session();
     mockApi({ ...routes, 'GET /api/v1/plans': plans });
-    renderApp('/');
+    renderApp('/photo-selection');
     expect(await screen.findByRole('heading', { level: 1, name: /Share every wedding/ })).toBeTruthy();
     expect((await screen.findAllByRole('link', { name: 'Start your 21-day free trial' }))[0].getAttribute('href')).toBe('/signup');
 
@@ -39,7 +39,7 @@ describe('home page', () => {
   it('still offers sign-up when the plans cannot be loaded', async () => {
     const { routes } = session();
     mockApi({ ...routes });
-    renderApp('/');
+    renderApp('/photo-selection');
     const pricing = await screen.findByRole('region', { name: /Transparent rates/ });
     expect(within(pricing).getByRole('link', { name: 'Create a studio account' }).getAttribute('href')).toBe('/signup');
     expect(within(pricing).queryAllByRole('heading', { level: 3 })).toHaveLength(0);

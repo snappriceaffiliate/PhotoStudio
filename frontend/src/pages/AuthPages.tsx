@@ -30,7 +30,8 @@ export function LoginPage() {
   );
 }
 
-export function SignupPage() {
+/** Sign-up for studios, or for vendors who only sell or rent products. */
+export function SignupPage({ vendor = false }: { vendor?: boolean }) {
   const { setUser } = useAuth();
   const [form, setForm] = useState({
     studio_name: '', full_name: '', email: '', phone: '', pincode: '', password: '', password_confirm: '',
@@ -41,13 +42,20 @@ export function SignupPage() {
     if (form.password_confirm && form.password_confirm !== form.password) {
       throw new ApiError(400, { password_confirm: ['The passwords do not match.'] });
     }
-    setUser((await api<MeResponse>('/auth/signup', { method: 'POST', body: form })).user);
+    setUser((await api<MeResponse>('/auth/signup', { method: 'POST', body: vendor ? { ...form, kind: 'vendor' } : form })).user);
   });
   return (
-    <AuthLayout showcase title="Create your studio account" footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
+    <AuthLayout showcase title={vendor ? 'Create your vendor account' : 'Create your studio account'} footer={
+      <>
+        Already have an account? <Link to="/login">Log in</Link>
+        <br />
+        {vendor ? <>Are you a photo studio? <Link to="/signup">Create a studio account</Link></> : <>Only selling equipment? <Link to="/signup/vendor">Join as a vendor</Link></>}
+      </>
+    }>
       <form onSubmit={onSubmit} noValidate>
+        {vendor && <p className="muted">Sell or rent equipment to photo studios. A PickSnap studio account can do this too, so studios do not need a second one.</p>}
         <FormMessage error={error} />
-        <Field label="Studio name" name="studio_name" required autoComplete="organization" errors={fields}
+        <Field label={vendor ? 'Business name' : 'Studio name'} name="studio_name" required autoComplete="organization" errors={fields}
           value={form.studio_name} onChange={set('studio_name')} />
         <Field label="Your name" name="full_name" required autoComplete="name" errors={fields}
           value={form.full_name} onChange={set('full_name')} />
@@ -56,7 +64,7 @@ export function SignupPage() {
         <div className="row">
           <Field label="WhatsApp number" name="phone" type="tel" required autoComplete="tel" errors={fields}
             placeholder="98765 43210" value={form.phone} onChange={set('phone')} />
-          <Field label="Studio PIN code" name="pincode" required autoComplete="postal-code" inputMode="numeric" maxLength={7} errors={fields}
+          <Field label={vendor ? 'PIN code' : 'Studio PIN code'} name="pincode" required autoComplete="postal-code" inputMode="numeric" maxLength={7} errors={fields}
             placeholder="600028" value={form.pincode} onChange={set('pincode')} />
         </div>
         <Field label="Password" name="password" type="password" required autoComplete="new-password" errors={fields}

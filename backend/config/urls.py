@@ -35,6 +35,7 @@ urlpatterns = [
     path("api/v1/", include("apps.clients.urls")),
     path("api/v1/", include("apps.billing.urls")),
     path("api/v1/", include("apps.studios.urls")),
+    path("api/v1/", include("apps.market.urls")),
 ]
 
 if settings.SPIKES_ENABLED:

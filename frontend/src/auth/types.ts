@@ -2,6 +2,8 @@ export interface Studio {
   id: string;
   name: string;
   slug: string;
+  /** A vendor only sells or rents products: no events, staff or billing. */
+  kind?: 'studio' | 'vendor';
 }
 
 export interface BillingSummary {
@@ -31,6 +33,11 @@ export interface SharingSettings {
   /** The studio must confirm its own email before sharing a gallery. */
   confirm_email_first: boolean;
 }
+
+export const isVendor = (user: User | null) => user?.studio?.kind === 'vendor';
+
+/** The first screen after logging in. */
+export const homeOf = (user: User | null) => (isVendor(user) ? '/my-products' : '/events');
 
 export interface MeResponse {
   user: User | null;

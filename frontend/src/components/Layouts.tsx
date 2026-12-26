@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { homeOf, isVendor } from '../auth/types';
 import { CONTACT_EMAIL, Logo } from './Brand';
 import { usePageEnter } from './motion';
 import showcasePhoto from '../assets/home/couple-lights-800.webp';
@@ -73,6 +74,7 @@ const initialsOf = (name: string) =>
 const NAV_ICONS = {
   events: <><rect x="4" y="5" width="16" height="14" rx="3" /><circle cx="9.5" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3 3 2-2 4.5 4.5" /></>,
   staff: <><circle cx="9" cy="9" r="3" /><circle cx="16.5" cy="10" r="2.5" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M14.5 15.2A4.5 4.5 0 0 1 21 19" /></>,
+  products: <><path d="M4.5 8.5h15l-1 11h-13z" /><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></>,
   billing: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="M3.5 10h17M7 14.5h3" /></>,
   settings: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
 };
@@ -108,6 +110,10 @@ export function StudioLayout() {
     );
   }
 
+  const vendor = isVendor(user);
+  // Vendors have products and a profile only; other studio screens lead back there.
+  if (vendor && !/^\/(my-products|settings\/profile|settings\/?$)/.test(location.pathname)) return <Navigate to="/my-products" replace />;
+
   async function resend() {
     await api('/auth/resend-verification', { method: 'POST' }).catch(() => undefined);
     setResent(true);
@@ -117,15 +123,16 @@ export function StudioLayout() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/events" className="logo" aria-label="Events"><Logo size={30} withName={false} /></Link>
-          <Link to="/events" className="studio-name" title={user.studio.name}>
-            <span className="studio-kicker" aria-hidden="true">Studio</span>
+          <Link to={homeOf(user)} className="logo" aria-label={vendor ? 'Products' : 'Events'}><Logo size={30} withName={false} /></Link>
+          <Link to={homeOf(user)} className="studio-name" title={user.studio.name}>
+            <span className="studio-kicker" aria-hidden="true">{vendor ? 'Vendor' : 'Studio'}</span>
             <span className="studio-title">{user.studio.name}</span>
           </Link>
           <nav aria-label="Main">
-            <NavLink to="/events"><NavIcon name="events" />Events</NavLink>
-            {user.role === 'owner' && <NavLink to="/staff"><NavIcon name="staff" />Staff</NavLink>}
-            <NavLink to="/billing"><NavIcon name="billing" />Billing</NavLink>
+            {!vendor && <NavLink to="/events"><NavIcon name="events" />Events</NavLink>}
+            <NavLink to="/my-products"><NavIcon name="products" />Products</NavLink>
+            {!vendor && user.role === 'owner' && <NavLink to="/staff"><NavIcon name="staff" />Staff</NavLink>}
+            {!vendor && <NavLink to="/billing"><NavIcon name="billing" />Billing</NavLink>}
             <NavLink to="/settings"><NavIcon name="settings" />Settings</NavLink>
           </nav>
           <div className="account">
@@ -165,7 +172,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <Loading />;
-  if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/events'} replace />;
+  if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? homeOf(user)} replace />;
   return <>{children}</>;
 }
 

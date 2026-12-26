@@ -6,6 +6,12 @@ from apps.core.models import TimestampedModel
 class Studio(TimestampedModel):
     """One subscribing business: the tenant that owns events, photos and staff."""
 
+    class Kind(models.TextChoices):
+        STUDIO = "studio", "Studio"
+        # Sells or rents products only: no events, galleries, staff or subscription.
+        VENDOR = "vendor", "Vendor"
+
+    kind = models.CharField(max_length=6, choices=Kind.choices, default=Kind.STUDIO)
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=80, unique=True)
     is_active = models.BooleanField(default=True)

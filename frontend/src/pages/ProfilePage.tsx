@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import type { User } from '../auth/types';
+import { isVendor, type User } from '../auth/types';
 import { Field, FormMessage, useSubmit } from '../components/Form';
 import { SettingsSection } from '../components/SettingsSection';
 
@@ -29,6 +29,7 @@ function showPhone(digits: string): string {
 export function ProfilePage() {
   const { user, refresh } = useAuth();
   const isOwner = user?.role === 'owner';
+  const vendor = isVendor(user);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadError, setLoadError] = useState('');
 
@@ -40,16 +41,16 @@ export function ProfilePage() {
 
   return (
     <>
-      <p className="muted settings-intro">Your studio’s details, and your own name and password.</p>
+      <p className="muted settings-intro">{vendor ? 'Your business details' : 'Your studio’s details'}, and your own name and password.</p>
       <FormMessage error={loadError} />
-      {profile && <StudioForm initial={profile} editable={isOwner} onSaved={refresh} />}
+      {profile && <StudioForm vendor={vendor} initial={profile} editable={isOwner} onSaved={refresh} />}
       {user && <AccountForm user={user} onSaved={refresh} />}
       <PasswordForm />
     </>
   );
 }
 
-function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable: boolean; onSaved: () => Promise<void> }) {
+function StudioForm({ vendor, initial, editable, onSaved }: { vendor: boolean; initial: Profile; editable: boolean; onSaved: () => Promise<void> }) {
   const [form, setForm] = useState(initial);
   const [saved, setSaved] = useState('');
   const set = (key: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,18 +60,20 @@ function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable
   const { busy, error, fields, onSubmit } = useSubmit(async () => {
     const result = await api<Profile>('/studio/profile', { method: 'PATCH', body: form });
     setForm({ ...result, phone: showPhone(result.phone) });
-    setSaved('Studio profile saved.');
+    setSaved(vendor ? 'Business profile saved.' : 'Studio profile saved.');
     await onSaved();
   });
 
   return (
-    <SettingsSection split icon="studio" title="Studio profile" description={editable
+    <SettingsSection split icon="studio" title={vendor ? 'Business profile' : 'Studio profile'} description={vendor
+      ? 'Buyers see your business name on your products, and your WhatsApp number after they send an enquiry. Your address and PIN code stay private.'
+      : editable
       ? 'Clients see your WhatsApp number, email, city, website and Instagram at the bottom of their gallery. Your street address and PIN code stay private.'
       : 'Only the studio owner can change these details.'}>
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} success={saved} />
         <fieldset disabled={!editable || busy} className="plain-fieldset">
-          <Field label="Studio name" name="name" value={form.name} onChange={set('name')} errors={fields} required maxLength={200} />
+          <Field label={vendor ? 'Business name' : 'Studio name'} name="name" value={form.name} onChange={set('name')} errors={fields} required maxLength={200} />
           <div className="row">
             <Field label="WhatsApp number" name="phone" type="tel" value={form.phone} onChange={set('phone')} errors={fields}
               hint="Indian mobile, or add the + country code" autoComplete="tel" />
@@ -86,7 +89,7 @@ function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable
             <Field label="Instagram" name="instagram" value={form.instagram} onChange={set('instagram')} errors={fields} placeholder="yourstudio" />
           </div>
         </fieldset>
-        {editable && <div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save studio profile'}</button></div>}
+        {editable && <div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving…' : vendor ? 'Save business profile' : 'Save studio profile'}</button></div>}
       </form>
     </SettingsSection>
   );

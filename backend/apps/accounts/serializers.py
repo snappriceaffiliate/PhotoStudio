@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.core.validators import deliverable_email, pincode, single_line, whatsapp_number
+from apps.studios.models import Studio
 
 from .models import User
 
@@ -11,6 +12,7 @@ class StudioSummarySerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
     slug = serializers.CharField()
+    kind = serializers.CharField()
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -23,6 +25,7 @@ class MeSerializer(serializers.ModelSerializer):
 
 
 class SignupSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=Studio.Kind.choices, default=Studio.Kind.STUDIO)
     studio_name = serializers.CharField(max_length=200, validators=[single_line])
     full_name = serializers.CharField(max_length=150, validators=[single_line])
     email = serializers.EmailField()

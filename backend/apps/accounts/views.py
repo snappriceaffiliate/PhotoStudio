@@ -51,7 +51,7 @@ def _me(user) -> dict:
     if not user.is_authenticated:
         return {"user": None}
     data = MeSerializer(user).data
-    if user.studio_id:
+    if user.studio_id and user.studio.kind == Studio.Kind.STUDIO:
         # Login and sign-up responses are built before the middleware knew the studio.
         with studio_context(user.studio_id):
             data["billing"] = entitlements.summary(user.studio_id)
@@ -101,6 +101,7 @@ class SignupView(PublicView):
         v = data.validated_data
         with transaction.atomic():
             studio = Studio.objects.create(
+                kind=v["kind"],
                 name=v["studio_name"],
                 slug=_unique_slug(v["studio_name"]),
                 phone=v["phone"],
@@ -113,8 +114,9 @@ class SignupView(PublicView):
                 studio=studio,
                 role=User.Role.OWNER,
             )
-            with studio_context(studio.id):
-                Subscription.start_trial(studio)
+            if studio.kind == Studio.Kind.STUDIO:
+                with studio_context(studio.id):
+                    Subscription.start_trial(studio)
             emails.verification_email(user, tokens.make_verification_token(user))
         login(request, user)
         return Response(_me(user), status=status.HTTP_201_CREATED)

@@ -22,10 +22,10 @@ def health(request):
 # rather than studios. It is the same for every gallery link: naming the studio or event
 # would confirm that a username exists, which the gallery login never does.
 GALLERY_PREVIEW = {
-    "PickSnap: client photo selection for wedding studios": "Your photos are ready to choose",
+    "PickSnap: photo selection and studio products for photo studios": "Your photos are ready to choose",
     (
-        "Share every wedding as a private gallery your couple opens on WhatsApp. "
-        "They pick their favourites; you get the final list."
+        "Let couples choose their album photos online, and buy, sell or rent studio equipment. "
+        "PickSnap is one place for Indian photo studios."
     ): (
         "Open your private gallery, tap \u2661 on the photos you love and submit. "
         "Sign in with the username and password from your studio."

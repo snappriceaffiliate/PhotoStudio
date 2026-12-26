@@ -4,8 +4,8 @@ import html from '../../index.html?raw';
 // The server swaps these exact strings for the gallery link preview on /gallery links
 // (GALLERY_PREVIEW in backend/apps/core/views.py). If you change one here, change it there.
 const SWAPPED = [
-  'PickSnap: client photo selection for wedding studios',
-  'Share every wedding as a private gallery your couple opens on WhatsApp. They pick their favourites; you get the final list.',
+  'PickSnap: photo selection and studio products for photo studios',
+  'Let couples choose their album photos online, and buy, sell or rent studio equipment. PickSnap is one place for Indian photo studios.',
   '/static/og-image.png',
   'content="image/png"',
   'PickSnap: Every wedding, shared. Every favourite, picked.',

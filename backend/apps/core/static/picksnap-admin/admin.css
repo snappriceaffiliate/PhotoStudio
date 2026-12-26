@@ -231,3 +231,6 @@ html[data-theme="dark"] .login #container { background: #1f1915; }
 .login .submit-row input { width: 100%; padding: 12px 18px; font-size: 15px; }
 .login .form-row label { font-weight: 600; font-size: 13px; }
 .login .form-row input { width: 100%; box-sizing: border-box; padding: 10px 12px; }
+
+/* Django fixes the height of dropdowns, which cuts the text off with our padding. */
+.aligned select:not([multiple]), #changelist-form select { height: auto; min-height: 2.25rem; }

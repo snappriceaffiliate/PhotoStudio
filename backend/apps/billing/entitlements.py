@@ -6,7 +6,7 @@ download selections, but cannot create events, upload, share with clients or add
 
 from django.conf import settings
 from rest_framework import status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, PermissionDenied
 
 from .models import Access, Limits, Subscription
 
@@ -21,7 +21,10 @@ def subscription_for(studio_id) -> Subscription:
     if sub is None:  # studios always get one at sign-up; this covers older data
         from apps.studios.models import Studio
 
-        sub = Subscription.start_trial(Studio.objects.get(pk=studio_id))
+        studio = Studio.objects.get(pk=studio_id)
+        if studio.kind == Studio.Kind.VENDOR:
+            raise PermissionDenied("Vendor accounts are for products only.")
+        sub = Subscription.start_trial(studio)
     return sub
 
 

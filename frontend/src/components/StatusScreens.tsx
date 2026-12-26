@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
+import { homeOf, isVendor } from '../auth/types';
 import { CONTACT_EMAIL, Logo, PhotosIcon } from './Brand';
 import { Loading } from './Layouts';
 
@@ -53,7 +54,7 @@ export function NotFoundPage() {
   const home = inGallery
     ? { to: '/gallery', label: 'Back to the gallery' }
     : user
-      ? { to: '/events', label: 'Go to your events' }
+      ? { to: homeOf(user), label: isVendor(user) ? 'Go to your products' : 'Go to your events' }
       : { to: '/', label: 'Go to the home page' };
   return (
     <StatusScreen

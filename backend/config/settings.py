@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.clients",
     "apps.audit",
     "apps.billing",
+    "apps.market",
     "apps.notifications",
     "apps.spikes",
 ]
@@ -185,6 +186,7 @@ REST_FRAMEWORK = {
             "password_reset_account": (5, "hour"),
             "password_reset_ip": (20, "hour"),
             "password_change": (10, "hour"),
+            "enquiry_ip": (20, "hour"),
         }.items()
     },
     # Hosting platforms add one proxy hop; the client IP is the last X-Forwarded-For entry.
