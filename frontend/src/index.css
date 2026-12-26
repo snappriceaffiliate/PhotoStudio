@@ -848,3 +848,8 @@ button.light:hover, .button.light:hover { background: var(--taupe-soft); }
   .confirm-actions { flex-direction: column-reverse; }
   .confirm-actions button { width: 100%; }
 }
+
+/* The studio's choice to show clients the HQ copies, in the Client panel. */
+.hd-option { margin: 16px 0; padding: 14px 16px; border-radius: 16px; background: var(--primary-soft); }
+.hd-option .check { margin: 0; font-weight: 600; }
+.hd-option .field-hint, .hd-option .field-error { margin-left: 26px; }

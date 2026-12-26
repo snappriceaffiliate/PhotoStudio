@@ -23,6 +23,8 @@ export interface EventDetail {
   photo_count: number;
   /** How many of them also have an HQ copy. */
   hq_count?: number;
+  /** Clients see the HQ copies only when the studio turns this on. */
+  client_hd?: boolean;
 }
 
 interface Album {
@@ -338,8 +340,8 @@ function UploadPanel({ event, albums, onEventChange, onProgress, onFinished }: {
       </p>
       {!active && !drive.running && event.photo_count > 0 && (event.hq_count ?? event.photo_count) < event.photo_count && (
         <p className="warning">
-          {event.photo_count - event.hq_count!} of {event.photo_count} photos have no HQ copy, so clients see a smaller
-          version of them. Choose the same folder (or import the same Drive folder) again to add HQ copies. Your
+          {event.photo_count - event.hq_count!} of {event.photo_count} photos have no HQ copy, so they open in
+          normal quality even if you share in HD. Choose the same folder (or import the same Drive folder) again to add HQ copies. Your
           client's choices are kept.
         </p>
       )}
