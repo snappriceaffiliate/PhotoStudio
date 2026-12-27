@@ -25,12 +25,13 @@ async function violations() {
 }
 
 describe('general home page', () => {
-  it('offers both services and the newest products', async () => {
+  it('offers all three services and the newest products', async () => {
     mockApi({ ...session().routes, 'GET /api/v1/products': page([camera]) });
     renderApp('/');
     expect(await screen.findByRole('heading', { level: 1, name: /Everything your\s*photo studio needs/ })).toBeTruthy();
     const services = within(screen.getByRole('list', { name: 'Our services' }));
     expect(services.getByRole('link', { name: 'Photo Selection' }).getAttribute('href')).toBe('/photo-selection');
+    expect(services.getByRole('link', { name: 'Album Design' }).getAttribute('href')).toBe('/album-design');
     expect(services.getByRole('link', { name: 'Studio Products' }).getAttribute('href')).toBe('/products');
     expect((await screen.findByRole('link', { name: 'Sony A7 IV body' })).getAttribute('href')).toBe('/products/p1');
     expect(await violations()).toEqual([]);

@@ -21,6 +21,7 @@ export function PublicShell({ children, overHero = false }: { children: ReactNod
   const links = (
     <>
       <NavLink to="/photo-selection">Photo Selection</NavLink>
+      <NavLink to="/album-design">Album Design</NavLink>
       <NavLink to="/products">Studio Products</NavLink>
     </>
   );
@@ -49,6 +50,7 @@ export function PublicShell({ children, overHero = false }: { children: ReactNod
           <p>Questions? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
           <nav aria-label="More">
             <Link to="/photo-selection">Photo Selection</Link>
+            <Link to="/album-design">Album Design</Link>
             <Link to="/products">Studio Products</Link>
             <Link to="/signup/vendor">Become a vendor</Link>
           </nav>

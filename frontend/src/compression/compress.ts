@@ -52,7 +52,7 @@ export function extensionOf(name: string): string {
 }
 
 /** Decode the photo: the largest embedded JPEG for RAW files, the file itself for JPEGs. */
-async function decode(file: File, ext: string): Promise<{ bitmap: ImageBitmap; source: CompressResult['source'] }> {
+export async function decode(file: File, ext: string): Promise<{ bitmap: ImageBitmap; source: CompressResult['source'] }> {
   if (RAW_EXTENSIONS.includes(ext)) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const jpeg = largestEmbeddedJpeg(bytes);

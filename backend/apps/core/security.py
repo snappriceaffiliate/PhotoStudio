@@ -25,7 +25,8 @@ def build_csp() -> str:
         "style-src": "'self' 'unsafe-inline'",
         "img-src": f"'self' data: blob: {storage}",
         "connect-src": f"'self' {storage} {razorpay}",
-        "frame-src": razorpay,
+        # 'self' is the photo editor of Album Design, in /static/photocraft/.
+        "frame-src": f"'self' {razorpay}",
         "worker-src": "'self' blob:",
         "font-src": "'self'",
         "object-src": "'none'",

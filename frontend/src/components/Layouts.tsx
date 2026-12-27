@@ -73,6 +73,7 @@ const initialsOf = (name: string) =>
 
 const NAV_ICONS = {
   events: <><rect x="4" y="5" width="16" height="14" rx="3" /><circle cx="9.5" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3 3 2-2 4.5 4.5" /></>,
+  albums: <><path d="M12 7v12.5M12 7C10 5.5 7 5 3.5 5.2v12.6C7 17.6 10 18 12 19.5c2-1.5 5-1.9 8.5-1.7V5.2C17 5 14 5.5 12 7Z" /></>,
   staff: <><circle cx="9" cy="9" r="3" /><circle cx="16.5" cy="10" r="2.5" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M14.5 15.2A4.5 4.5 0 0 1 21 19" /></>,
   products: <><path d="M4.5 8.5h15l-1 11h-13z" /><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></>,
   billing: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="M3.5 10h17M7 14.5h3" /></>,
@@ -130,6 +131,7 @@ export function StudioLayout() {
           </Link>
           <nav aria-label="Main">
             {!vendor && <NavLink to="/events"><NavIcon name="events" />Events</NavLink>}
+            {!vendor && <NavLink to="/albums"><NavIcon name="albums" />Albums</NavLink>}
             <NavLink to="/my-products"><NavIcon name="products" />Products</NavLink>
             {!vendor && user.role === 'owner' && <NavLink to="/staff"><NavIcon name="staff" />Staff</NavLink>}
             {!vendor && <NavLink to="/billing"><NavIcon name="billing" />Billing</NavLink>}

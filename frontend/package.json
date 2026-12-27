@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@gsap/react": "^2.1.2",
+    "ag-psd": "^34.3.0",
     "gsap": "^3.15.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

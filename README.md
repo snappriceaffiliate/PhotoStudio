@@ -67,6 +67,9 @@ The Sprint 0 spike page is at http://localhost:5173/dev/spikes (development only
 
 ## Deploying
 
+Album Design needs `./scripts/get-photocraft.sh` once for local work; see
+[docs/album-design.md](docs/album-design.md).
+
 See [docs/deployment.md](docs/deployment.md) for what hosting needs, the environment variables and
 the first-deploy checklist, [docs/security.md](docs/security.md) for the security model, and
 [docs/runbook.md](docs/runbook.md) for backups, load tests and incidents.

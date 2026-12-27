@@ -14,6 +14,8 @@ import { ProductCard, PublicShell } from '../market/parts';
 import { usePageTitle } from '../components/usePageTitle';
 import couple800 from '../assets/home/couple-garland-800.webp';
 import couple1400 from '../assets/home/couple-garland-1400.webp';
+import spread800 from '../assets/home/album-spread-800.webp';
+import spread1600 from '../assets/home/album-spread-1600.webp';
 import gear800 from '../assets/home/gear-lineup-800.webp';
 import gear1600 from '../assets/home/gear-lineup-1600.webp';
 import lights800 from '../assets/home/studio-lights-800.webp';
@@ -58,7 +60,7 @@ export function PortalPage() {
               <span className="hero-mask"><span className="hero-line accent">photo studio needs.</span></span>
             </h1>
             <p className="hero-sub">
-              Let couples pick their album photos online. Buy, sell and rent studio equipment. One PickSnap account for both.
+              Let couples pick their photos online, design their albums, and buy, sell or rent studio equipment. All with one PickSnap account.
             </p>
             <ul className="services" aria-label="Our services">
               <li className="service">
@@ -67,6 +69,14 @@ export function PortalPage() {
                   <h2><Link to="/photo-selection">Photo Selection</Link></h2>
                   <p>Share a wedding as a private gallery. The couple and family choose their favourites, and you get the final list.</p>
                   <span className="service-go" aria-hidden="true">See how it works →</span>
+                </div>
+              </li>
+              <li className="service">
+                <img src={spread800} srcSet={`${spread800} 800w, ${spread1600} 1600w`} sizes="1200px" alt="" style={{ objectPosition: '92% 50%' }} />
+                <div className="service-copy">
+                  <h2><Link to="/album-design">Album Design</Link></h2>
+                  <p>Turn the selected photos into an album. Templates, light presets, a full photo editor and client approval.</p>
+                  <span className="service-go" aria-hidden="true">See album design →</span>
                 </div>
               </li>
               <li className="service">

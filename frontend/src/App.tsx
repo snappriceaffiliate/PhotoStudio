@@ -5,6 +5,7 @@ import { NotFoundPage } from './components/StatusScreens';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/AuthPages';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
+import { AlbumsPage } from './design/AlbumsPage';
 import { MyProductsPage } from './market/MyProductsPage';
 import { ProductFormPage } from './market/ProductFormPage';
 import { BillingPage } from './pages/BillingPage';
@@ -22,6 +23,9 @@ const SpikePage = import.meta.env.DEV ? lazy(() => import('./spike/SpikePage')) 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const PortalPage = lazy(() => import('./pages/PortalPage'));
 const ProductsPage = lazy(() => import('./market/ProductsPage'));
+const AlbumDesignPage = lazy(() => import('./design/AlbumDesignPage'));
+const AlbumEditorPage = lazy(() => import('./design/AlbumEditorPage'));
+const ClientAlbumPage = lazy(() => import('./design/ClientAlbumPage'));
 const ProductPage = lazy(() => import('./market/ProductPage'));
 
 export default function App() {
@@ -32,6 +36,9 @@ export default function App() {
       <Route path="/photo-selection" element={<Suspense fallback={<Loading />}><HomePage /></Suspense>} />
       <Route path="/products" element={<Suspense fallback={<Loading />}><ProductsPage /></Suspense>} />
       <Route path="/products/:productId" element={<Suspense fallback={<Loading />}><ProductPage /></Suspense>} />
+      <Route path="/album-design" element={<Suspense fallback={<Loading />}><AlbumDesignPage /></Suspense>} />
+      <Route path="/album/:token" element={<Suspense fallback={<Loading />}><ClientAlbumPage /></Suspense>} />
+      <Route path="/albums/:designId" element={<Suspense fallback={<Loading />}><AlbumEditorPage /></Suspense>} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
       <Route path="/signup/vendor" element={<GuestOnly><SignupPage vendor /></GuestOnly>} />
@@ -44,6 +51,7 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
         <Route path="/events/:eventId/photos" element={<EventPhotosPage />} />
+        <Route path="/albums" element={<AlbumsPage />} />
         <Route path="/my-products" element={<MyProductsPage />} />
         <Route path="/my-products/new" element={<ProductFormPage />} />
         <Route path="/my-products/:productId" element={<ProductFormPage />} />

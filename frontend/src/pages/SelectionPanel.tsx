@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { startAlbum } from '../design/AlbumsPage';
 import { deleteEventAfterConfirm } from './eventActions';
 import { useConfirm } from '../components/ConfirmDialog';
 import { useCloseOnBack } from '../components/useCloseOnBack';
@@ -53,6 +54,32 @@ function CopyToLocal({ eventId, count }: { eventId: string; count: number }) {
   );
 }
 
+/** The selected photos can go straight into an album. */
+function DesignAlbum({ eventId }: { eventId: string }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function start() {
+    setBusy(true);
+    try {
+      navigate(`/albums/${(await startAlbum(eventId)).id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The album could not be started. Try again.');
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="copy-callout">
+      <div>
+        <strong>Design the album</strong>
+        <p className="muted">Choose a template and the selected photos are placed for you, ready to retouch and share.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      <button className="secondary" disabled={busy} onClick={() => void start()}>{busy ? 'Starting…' : 'Design album'}</button>
+    </div>
+  );
+}
+
 /** The client's selection: review it and download it in the studio's preferred form. */
 export function SelectionPanel({ eventId, version, status }: { eventId: string; version: number; status: string }) {
   const [data, setData] = useState<SelectionData | null>(null);
@@ -70,6 +97,7 @@ export function SelectionPanel({ eventId, version, status }: { eventId: string; 
     <section className="panel">
       <h2>Client's selection <span className="muted">({data.count} photos)</span></h2>
       {status === 'submitted' && <CopyToLocal eventId={eventId} count={data.count} />}
+      <DesignAlbum eventId={eventId} />
       <p className="muted">
         The copy scripts make a <strong>Selected</strong> folder with copies of the chosen originals, including RAW and
         sidecar files with the same name. Your originals are not changed.
