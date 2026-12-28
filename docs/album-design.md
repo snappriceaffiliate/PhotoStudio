@@ -2,7 +2,10 @@
 
 Turns the photos a client selected into a printed wedding album.
 
-1. **Start**: from an event's selection ("Design album") or from Albums.
+1. **Start**: from an event's selection ("Design album"), or from a folder on the computer (Albums >
+   From a folder). A folder album gets its own `Event` with `album_only=True`, so uploads, storage and
+   clean-up are shared with events; the Events page and API never show it, it counts towards the plan's
+   event limit, and deleting the album deletes it.
 2. **Template**: `frontend/src/design/templates.ts` holds the built-in ones. `place.ts` splits the photos
    into pages, in order, choosing the layouts that crop least. Studios can move frames, change the style
    and save the result as their own template.
@@ -35,3 +38,23 @@ R2's CORS rule must allow `PUT` and `GET` from the site, as uploads already need
 - The studio is not emailed when a client answers; the Albums list shows it.
 - Not in any plan or price yet: every studio with an active plan can use it.
 - Chrome or Edge on a computer for the studio. Clients can use any phone.
+
+## Album templates from PSD files
+
+Templates > **Add PSD template**. The studio picks its PSD/PSB files (one per open page, 12 × 36 inch,
+RGB or CMYK, 8 bit). They are read in the browser by `frontend/src/design/psd/`; the PSD itself is
+never uploaded.
+
+- `rules.ts` finds the placeholders: shapes with a photo clipped to them, smart objects, and layers or
+  groups with names such as "Photo 1". A flat PSD has none, so the studio marks the areas by hand.
+- `PsdTemplate.tsx` shows them for a check. Texts can be kept or removed; they become part of the picture.
+- `psd.worker.ts` makes the pictures: the page without its placeholders (`art`, `z = 0`), decorations
+  that lie over photos (`z > 0`), and a `mask` for frames that are no rectangle. The page is
+  Photoshop's own flattened picture, so its effects are exact; only what is behind a placeholder or a
+  removed text is redrawn, without layer effects.
+- The pictures are stored as `studios/<id>/album-art/<name>-{full,screen}.webp`. They are deleted once
+  no template and no album of the studio uses them.
+- `place.ts` uses every PSD page once before it repeats one, and picks the page that crops the next
+  photos least.
+
+Limits: a photo stays upright in a tilted placeholder, and adjustment layers do not change the placed photos.

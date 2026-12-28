@@ -5,7 +5,15 @@ from rest_framework import serializers
 from .models import AlbumDesign
 
 MAX_PAGES = 80
-MAX_SLOTS = 16
+MAX_SLOTS = 40
+MAX_ART = 45
+ART_NAME = r"^[0-9a-f]{32}$"
+
+
+def art_names(pages: list[dict]) -> set[str]:
+    """The template pictures used by pages (or by a template's layouts)."""
+    names = {a["name"] for p in pages for a in p.get("art") or []}
+    return names | {s["mask"] for p in pages for s in p["slots"] if s.get("mask")}
 
 
 class Num(serializers.FloatField):
@@ -30,8 +38,24 @@ class LookSerializer(serializers.Serializer):
     auto = Num(min_value=0, max_value=100, default=0)
 
 
+class ArtSerializer(serializers.Serializer):
+    """A picture from a studio's PSD template: the page's background, or a decoration that lies
+    over photos. Everything on a page is drawn in the order of `z`."""
+
+    name = serializers.RegexField(ART_NAME)
+    x = Num(min_value=0, max_value=1)
+    y = Num(min_value=0, max_value=1)
+    w = Num(min_value=0, max_value=1)
+    h = Num(min_value=0, max_value=1)
+    z = serializers.IntegerField(min_value=0, max_value=1000)
+
+
 class SlotSerializer(serializers.Serializer):
     """A photo frame, in fractions of the open spread."""
+
+    # From a PSD: the drawing order, and a picture of the frame's shape if it is no rectangle.
+    z = serializers.IntegerField(min_value=0, max_value=1000, required=False)
+    mask = serializers.RegexField(ART_NAME, required=False)
 
     x = Num(min_value=0, max_value=1)
     y = Num(min_value=0, max_value=1)
@@ -68,6 +92,7 @@ class PageSerializer(serializers.Serializer):
     photos = PlacedPhotoSerializer(many=True, max_length=MAX_SLOTS, allow_null=False)
     style = StyleSerializer()
     edited = EditedSerializer(required=False, allow_null=True)
+    art = ArtSerializer(many=True, max_length=MAX_ART, required=False)
 
     def validate(self, attrs):
         if len(attrs["photos"]) > len(attrs["slots"]):
@@ -90,6 +115,7 @@ class DesignSerializer(serializers.Serializer):
 
 class LayoutSerializer(serializers.Serializer):
     slots = SlotSerializer(many=True, min_length=1, max_length=MAX_SLOTS)
+    art = ArtSerializer(many=True, max_length=MAX_ART, required=False)
 
 
 class TemplateDataSerializer(serializers.Serializer):

@@ -2,7 +2,7 @@
 import { api, apiUpload } from '../api/client';
 import { keepLayers, psdToPicture } from './photocraft';
 import { picture, type PhotoStore } from './photos';
-import { contextOf, drawPage, makeCanvas, toBlob, withDpi, type Picture } from './render';
+import { artId, artOf, contextOf, drawPage, makeCanvas, toBlob, withDpi, type Picture } from './render';
 import { ASPECT, EDIT_WIDTH, PRINT_WIDTH, SHEET, type AlbumPage, type Design, type DesignSummary, type Edited } from './types';
 
 const CLIENT_WIDTH = 2000;
@@ -16,6 +16,7 @@ export async function finishedPage(page: AlbumPage, width: number, store: PhotoS
   }
   const pictures = new Map<string, Picture>();
   for (const { id } of page.photos) pictures.set(id, await store.load(id, 'best'));
+  for (const name of artOf(page)) pictures.set(artId(name), await store.load(artId(name), width > CLIENT_WIDTH ? 'best' : 'screen'));
   drawPage(canvas, page, width, (id) => pictures.get(id));
   return canvas;
 }

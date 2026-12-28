@@ -10,6 +10,7 @@ urlpatterns = [
     path("designs/<uuid:pk>/previews", views.PreviewView.as_view(), name="design-previews"),
     path("design-templates", views.TemplatesView.as_view(), name="design-templates"),
     path("design-templates/<uuid:pk>", views.TemplateView.as_view(), name="design-template"),
+    path("design-art", views.ArtView.as_view(), name="design-art"),
     path("design-looks", views.LooksView.as_view(), name="design-looks"),
     path("design-looks/<uuid:pk>", views.LookView.as_view(), name="design-look"),
     path("album-preview/<str:token>", views.ClientAlbumView.as_view(), name="album-preview"),

@@ -51,11 +51,19 @@ def check_event_limit(studio_id) -> None:
     limit = sub.limits.max_active_events
     if limit is None:
         return
-    active = Event.objects.for_studio(studio_id).exclude(status=Event.Status.ARCHIVED).count()
-    if active >= limit:
+    events = Event.objects.for_studio(studio_id).exclude(status=Event.Status.ARCHIVED)
+    if events.count() >= limit:
+        # An album started from a folder holds its own photos, so it counts like an event.
+        folders = events.filter(album_only=True).exists()
+        counted = ", counting albums started from a folder" if folders else ""
+        remove = (
+            "Archive a finished event, delete a finished album"
+            if folders
+            else ("Archive a finished event")
+        )
         raise BillingBlocked(
-            f"Your {sub.limits.name} plan allows {limit} active event{'s' if limit != 1 else ''}. "
-            "Archive a finished event or choose a bigger plan."
+            f"Your {sub.limits.name} plan allows {limit} active event{'s' if limit != 1 else ''}"
+            f"{counted}. {remove} or choose a bigger plan."
         )
 
 

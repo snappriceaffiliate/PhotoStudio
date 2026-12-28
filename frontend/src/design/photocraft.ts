@@ -3,7 +3,7 @@
  * saved result back. PhotoCraft runs in a frame on our own site. It has no interface for this, so
  * the page is given to its file picker as a layered PSD, and its save, a download, is caught.
  */
-import { contextOf, drawPhoto, makeCanvas, slotRect, visiblePart, type PictureOf, type Rect } from './render';
+import { artId, backToFront, contextOf, cutShape, drawPhoto, makeCanvas, slotRect, visiblePart, type PictureOf, type Rect } from './render';
 import { ASPECT, type AlbumPage } from './types';
 
 export const EDITOR_URL = `${import.meta.env.BASE_URL}photocraft/index.html`;
@@ -25,10 +25,21 @@ export async function pageToPsd(page: AlbumPage, width: number, pictureOf: Pictu
   const children: import('ag-psd').Layer[] = [{ name: 'Page background', canvas: background, left: 0, top: 0 }];
   const outlines = style.border > 0 ? makeCanvas(width, height) : null;
 
-  page.slots.forEach((slot, i) => {
+  for (const item of backToFront(page)) {
+    if ('art' in item) {
+      const { art } = item, picture = pictureOf(artId(art.name));
+      if (!picture) continue;
+      const left = Math.round(art.x * width), top = Math.round(art.y * height);
+      const canvas = makeCanvas(art.w * width, art.h * height);
+      contextOf(canvas).drawImage(picture, 0, 0, canvas.width, canvas.height);
+      whole.drawImage(canvas, left, top);
+      children.push({ name: art.z === 0 ? 'Template background' : 'Template decoration', canvas, left, top });
+      continue;
+    }
+    const { slot, i } = item;
     const photo = page.photos[i];
     const picture = photo && pictureOf(photo.id);
-    if (!picture) return;
+    if (!picture) continue;
     const r = slotRect(slot, style, width);
     const part = visiblePart(photo, picture.width, picture.height, r);
     const scale = r.w / part.w;
@@ -45,16 +56,25 @@ export async function pageToPsd(page: AlbumPage, width: number, pictureOf: Pictu
     m.fillRect(0, 0, r.w, r.h);
     m.fillStyle = '#fff';
     m.beginPath();
-    m.roundRect(0, 0, r.w, r.h, Math.min(style.radius * height, r.w / 2, r.h / 2));
-    m.fill();
+    const shape = slot.mask ? pictureOf(artId(slot.mask)) : undefined;
+    if (shape) m.drawImage(shape, 0, 0, r.w, r.h); // white where the photo shows
+    else {
+      m.roundRect(0, 0, r.w, r.h, Math.min(style.radius * height, r.w / 2, r.h / 2));
+      m.fill();
+    }
     children.push({ name: nameOf(photo.id), canvas, left, top, mask: { left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, defaultColor: 0, canvas: mask } });
     whole.save();
     whole.beginPath();
     whole.roundRect(r.x, r.y, r.w, r.h, Math.min(style.radius * height, r.w / 2, r.h / 2));
     whole.clip();
-    whole.drawImage(canvas, left, top);
+    if (shape) {
+      const cut = makeCanvas(r.w, r.h);
+      contextOf(cut).drawImage(canvas, left - r.x, top - r.y);
+      cutShape(cut, shape);
+      whole.drawImage(cut, r.x, r.y);
+    } else whole.drawImage(canvas, left, top);
     whole.restore();
-    if (outlines) {
+    if (outlines && !shape) {
       for (const context of [contextOf(outlines), whole]) {
         context.strokeStyle = style.border_color;
         context.lineWidth = Math.max(1, style.border * height);
@@ -63,7 +83,7 @@ export async function pageToPsd(page: AlbumPage, width: number, pictureOf: Pictu
         context.stroke();
       }
     }
-  });
+  }
   if (outlines) children.push({ name: 'Frame lines', canvas: outlines, left: 0, top: 0 });
   const dpi = Math.round(width / 36);
   const bytes = writePsd({

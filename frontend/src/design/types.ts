@@ -1,6 +1,16 @@
 /** Album Design data. Positions are fractions of the open spread (both pages together). */
 
-export interface Slot { x: number; y: number; w: number; h: number }
+export interface Slot {
+  x: number; y: number; w: number; h: number;
+  /** From a PSD template: the drawing order, and a picture of the frame's shape if it is no rectangle. */
+  z?: number; mask?: string;
+}
+
+/** A picture from a PSD template: the page's background (z = 0), or a decoration that lies over photos. */
+export interface Art { name: string; x: number; y: number; w: number; h: number; z: number }
+export type ArtUrls = Record<string, { full: string; screen: string }>;
+/** The page's frames, and the PSD pictures that belong with them. */
+export interface Layout { slots: Slot[]; art?: Art[] }
 
 /** Light and retouching settings. -100 to 100, except skin, vignette and auto: 0 to 100. */
 export interface Look {
@@ -16,7 +26,7 @@ export interface Style { background: string; gap: number; radius: number; border
 
 export interface Edited { name: string; width: number; height: number }
 
-export interface AlbumPage { id: string; slots: Slot[]; photos: PlacedPhoto[]; style: Style; edited?: Edited | null }
+export interface AlbumPage extends Layout { id: string; photos: PlacedPhoto[]; style: Style; edited?: Edited | null }
 
 export interface AlbumPhoto {
   id: string; filename: string; relative_path: string; width: number | null; height: number | null;
@@ -26,21 +36,24 @@ export interface AlbumPhoto {
 export type DesignStatus = 'draft' | 'shared' | 'changes' | 'approved';
 
 export interface DesignSummary {
-  id: string; title: string; event_id: string; event_title: string; status: DesignStatus; page_count: number;
+  id: string; title: string; event_id: string; event_title: string; from_folder: boolean; status: DesignStatus; page_count: number;
   share_token: string | null; client_comment: string; answered_at: string | null; updated_at: string;
 }
 
 export interface Design extends DesignSummary {
-  pages: AlbumPage[]; photos: AlbumPhoto[]; watermarked: boolean; edited_urls: Record<string, string>;
+  pages: AlbumPage[]; photos: AlbumPhoto[]; watermarked: boolean; edited_urls: Record<string, string>; art_urls?: ArtUrls;
 }
 
-export interface TemplateData { style: Style; layouts: { slots: Slot[] }[] }
-export interface Template { id: string; name: string; note?: string; data: TemplateData }
+export interface TemplateData { style: Style; layouts: Layout[] }
+export interface Template { id: string; name: string; note?: string; data: TemplateData; art_urls?: ArtUrls }
 export interface LookPreset { id: string; name: string; data: Look }
 
 export const STATUS_LABELS: Record<DesignStatus, string> = {
   draft: 'Designing', shared: 'With the client', changes: 'Changes asked', approved: 'Approved',
 };
+
+/** The server's limit. */
+export const MAX_PAGES = 80;
 
 /** The prototype makes one album size: 12 × 36 inches open, printed at 300 dots per inch. */
 export const SHEET = { width: 36, height: 12, dpi: 300, label: '12 × 36 inch' };

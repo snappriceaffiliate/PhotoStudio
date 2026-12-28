@@ -21,7 +21,7 @@ const photos = [0, 1, 2, 3, 4].map((n) => ({
   id: `f${n}`, filename: `DSC_${n}.JPG`, relative_path: `Day 1/DSC_${n}.JPG`, width: 1200, height: 800, has_hq: false, thumb_url: `/${n}.webp`, preview_url: `/${n}.webp`,
 }));
 const album: Design = {
-  id: 'd1', title: 'Priya and Arun', event_id: 'e1', event_title: 'Priya and Arun', status: 'draft', page_count: 0, share_token: null,
+  id: 'd1', title: 'Priya and Arun', event_id: 'e1', event_title: 'Priya and Arun', from_folder: false, status: 'draft', page_count: 0, share_token: null,
   client_comment: '', answered_at: null, updated_at: '2026-12-26T10:00:00Z', pages: [], photos, watermarked: false, edited_urls: {},
 };
 const style = TEMPLATES[0].data.style;

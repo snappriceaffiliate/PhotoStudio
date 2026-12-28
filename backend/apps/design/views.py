@@ -24,6 +24,7 @@ from apps.clients.models import Selection
 from apps.core import storage
 from apps.core.tenancy import bypass_rls
 from apps.events.models import Event
+from apps.photos import tasks
 from apps.photos.models import Photo
 
 from .models import AlbumDesign, AlbumTemplate, LookPreset
@@ -33,11 +34,14 @@ from .serializers import (
     DesignSerializer,
     PresetSerializer,
     TemplateSerializer,
+    art_names,
 )
 
 PREVIEW_MAX_BYTES = 1024 * 1024
 PREVIEW_MAX_EDGE = 2600
 EDITED_MAX_BYTES = 60 * 1024 * 1024
+ART_MAX_BYTES = 40 * 1024 * 1024
+ART_PER_REQUEST = 100
 MAX_SAVED = 100
 
 
@@ -47,6 +51,45 @@ class AlbumPreviewThrottle(IpThrottle):
 
 def _refuse(message: str) -> Response:
     return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _art_prefix(studio_id) -> str:
+    return f"studios/{studio_id}/album-art/"
+
+
+def _art_urls(studio_id, names) -> dict:
+    """Pictures of PSD templates, by name: one for print and a smaller one for the screen."""
+    prefix = _art_prefix(studio_id)
+    return {
+        n: {s: storage.signed_download_url(f"{prefix}{n}-{s}.webp") for s in ("full", "screen")}
+        for n in sorted(names)
+    }
+
+
+def _missing_art(studio_id, names) -> bool:
+    if not names:
+        return False
+    prefix = _art_prefix(studio_id)
+    sizes = storage.list_sizes(prefix)
+    wanted = [f"{prefix}{n}-{s}.webp" for n in names for s in ("full", "screen")]
+    return not all(0 < sizes.get(key, 0) <= ART_MAX_BYTES for key in wanted)
+
+
+def _drop_unused_art(studio_id, names) -> None:
+    """Deletes template pictures once no template and no album uses them."""
+    if not names:
+        return
+    templates = AlbumTemplate.objects.for_studio(studio_id).values_list("data", flat=True)
+    designs = AlbumDesign.objects.for_studio(studio_id).values_list("pages", flat=True)
+    unused = set(names)
+    for data in templates.iterator():
+        unused -= art_names(data["layouts"])
+    for pages in designs.iterator():
+        unused -= art_names(pages)
+    prefix = _art_prefix(studio_id)
+    keys = [f"{prefix}{n}-{s}.webp" for n in sorted(unused) for s in ("full", "screen")]
+    if keys:
+        transaction.on_commit(lambda: storage.delete_keys(keys))
 
 
 def _photo(p: Photo) -> dict:
@@ -68,6 +111,7 @@ def _summary(design: AlbumDesign) -> dict:
         "title": design.title,
         "event_id": str(design.event_id),
         "event_title": design.event.title,
+        "from_folder": design.event.album_only,
         "status": design.status,
         "page_count": len(design.pages),
         "share_token": design.share_token,
@@ -85,13 +129,15 @@ def _full(design: AlbumDesign) -> dict:
     photos = Photo.objects.for_studio(design.studio_id).filter(
         event=design.event, status=Photo.Status.READY
     )
-    photos = photos.filter(pk__in=chosen.values("photo_id")) | photos.filter(pk__in=placed)
+    if not design.event.album_only:  # everything in a chosen folder counts as selected
+        photos = photos.filter(pk__in=chosen.values("photo_id")) | photos.filter(pk__in=placed)
     names = [page["edited"]["name"] for page in design.pages if page.get("edited")]
     return {
         **_summary(design),
         "pages": design.pages,
         "photos": [_photo(p) for p in photos.order_by("sort_order", "relative_path")],
         "watermarked": design.event.watermark_enabled,
+        "art_urls": _art_urls(design.studio_id, art_names(design.pages)),
         "edited_urls": {n: storage.signed_download_url(design.edited_key(n)) for n in names},
     }
 
@@ -116,7 +162,11 @@ class DesignsView(StudioView):
         return Response([_summary(d) for d in self.designs()[:200]])
 
     def post(self, request):
-        """Starts an album from an event's selected photos. POST {event_id}."""
+        """Starts an album from an event's selected photos: POST {event_id}. Or an empty one
+        for photos in a folder on the studio's computer: POST {from_folder: true, title}. The
+        browser then uploads them to the album's own event, which the Events page never shows."""
+        if request.data.get("from_folder") is True:
+            return self._from_folder(request)
         try:
             event_id = uuid.UUID(str(request.data.get("event_id")))
         except ValueError:
@@ -132,6 +182,21 @@ class DesignsView(StudioView):
             studio_id=request.studio_id, event=event, title=event.title[:120]
         )
         record(request, "design.created", event, design.title)
+        return Response(_full(design), status=201)
+
+    def _from_folder(self, request):
+        data = DesignSerializer(data={"title": request.data.get("title") or ""})
+        data.is_valid(raise_exception=True)
+        title = data.validated_data["title"]
+        entitlements.check_event_limit(request.studio_id)
+        with transaction.atomic():
+            event = Event.objects.create(
+                studio_id=request.studio_id, title=title, album_only=True, created_by=request.user
+            )
+            design = AlbumDesign.objects.create(
+                studio_id=request.studio_id, event=event, title=title
+            )
+        record(request, "design.created", event, title)
         return Response(_full(design), status=201)
 
 
@@ -158,6 +223,8 @@ class DesignView(StudioView):
         known = Photo.objects.for_studio(design.studio_id).filter(event=design.event, pk__in=used)
         if known.count() != len(used):
             return "A photo in this album is no longer in the event. Reload the page."
+        if _missing_art(design.studio_id, art_names(pages) - art_names(design.pages)):
+            return "A picture of the PSD template is missing. Choose the template again."
         before = {page["edited"]["name"] for page in design.pages if page.get("edited")}
         for page in pages:
             edited = page.get("edited")
@@ -173,8 +240,22 @@ class DesignView(StudioView):
     def delete(self, request, pk):
         design = self.design(pk)
         prefix = f"{design.prefix()}/"
-        record(request, "design.deleted", design.event, design.title)
+        event = design.event
+        art = art_names(design.pages)
+        if event.album_only:
+            # The online copies belong to this album alone. The originals are on the computer.
+            studio_id, event_id = str(event.studio_id), str(event.pk)
+            with transaction.atomic():
+                record(request, "design.deleted", None, design.title)
+                event.delete()
+                _drop_unused_art(request.studio_id, art)
+                transaction.on_commit(
+                    lambda: tasks.delete_event_files.defer(studio_id=studio_id, event_id=event_id)
+                )
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        record(request, "design.deleted", event, design.title)
         design.delete()
+        _drop_unused_art(request.studio_id, art)
         transaction.on_commit(lambda: storage.delete_keys(storage.list_keys(prefix)))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -266,36 +347,93 @@ class SavedView(StudioView):
         return self.model.objects.for_studio(self.request.studio_id)
 
     def get(self, request):
-        return Response([{"id": str(r.id), "name": r.name, "data": r.data} for r in self.rows()])
+        return Response([self.answer(r) for r in self.rows()])
+
+    def answer(self, row) -> dict:
+        return {"id": str(row.id), "name": row.name, "data": row.data}
+
+    def problem(self, data) -> str:
+        return ""
+
+    def replaced(self, old):
+        pass
 
     def post(self, request):
         data = self.serializer(data=request.data)
         data.is_valid(raise_exception=True)
         name, values = data.validated_data["name"], data.validated_data["data"]
+        if problem := self.problem(values):
+            return _refuse(problem)
         row = self.rows().filter(name__iexact=name).first()
+        old = row.data if row else None
         if row is None:
             if self.rows().count() >= MAX_SAVED:
                 return _refuse(f"You can save up to {MAX_SAVED}. Delete one first.")
             row = self.model(studio_id=request.studio_id)
         row.name, row.data = name, values
         row.save()
-        return Response({"id": str(row.id), "name": row.name, "data": row.data}, status=201)
+        if old is not None:
+            self.replaced(old)
+        return Response(self.answer(row), status=201)
 
 
 class SavedItemView(StudioView):
     model = None
 
     def delete(self, request, pk):
-        get_object_or_404(self.model.objects.for_studio(request.studio_id), pk=pk).delete()
+        row = get_object_or_404(self.model.objects.for_studio(request.studio_id), pk=pk)
+        row.delete()
+        self.deleted(row.data)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def deleted(self, data):
+        pass
 
 
 class TemplatesView(SavedView):
     model, serializer = AlbumTemplate, TemplateSerializer
 
+    def answer(self, row) -> dict:
+        names = art_names(row.data["layouts"])
+        return {**super().answer(row), "art_urls": _art_urls(row.studio_id, names)}
+
+    def problem(self, data) -> str:
+        if _missing_art(self.request.studio_id, art_names(data["layouts"])):
+            return "Some pictures of this template did not finish uploading. Save it again."
+        return ""
+
+    def replaced(self, old):
+        _drop_unused_art(self.request.studio_id, art_names(old["layouts"]))
+
 
 class TemplateView(SavedItemView):
     model = AlbumTemplate
+
+    def deleted(self, data):
+        _drop_unused_art(self.request.studio_id, art_names(data["layouts"]))
+
+
+class ArtView(StudioView):
+    """POST {count}: where to upload the pictures made from a PSD template. The PSD itself stays
+    on the studio's computer."""
+
+    def post(self, request):
+        count = request.data.get("count")
+        if not isinstance(count, int) or not 1 <= count <= ART_PER_REQUEST:
+            return _refuse("Send how many pictures there are.")
+        prefix = _art_prefix(request.studio_id)
+        names = [uuid.uuid4().hex for _ in range(count)]
+        return Response(
+            [
+                {
+                    "name": n,
+                    "full": storage.signed_upload_url(f"{prefix}{n}-full.webp", "image/webp"),
+                    "screen": storage.signed_upload_url(f"{prefix}{n}-screen.webp", "image/webp"),
+                }
+                for n in names
+            ],
+            status=201,
+        )
 
 
 class LooksView(SavedView):

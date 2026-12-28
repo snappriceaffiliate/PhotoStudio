@@ -6,6 +6,7 @@ import io
 import pytest
 from PIL import Image
 
+from apps.billing.models import Limits, Subscription
 from apps.clients.models import Selection
 from apps.core import storage
 from apps.core.tenancy import bypass_rls
@@ -36,6 +37,9 @@ def bucket(monkeypatch):
     monkeypatch.setattr(storage, "signed_upload_url", lambda k, t: f"https://put.test/{k}")
     monkeypatch.setattr(storage, "object_size", lambda k: len(objects[k]) if k in objects else None)
     monkeypatch.setattr(storage, "read_prefix", lambda k, n=12: objects.get(k, b"")[:n])
+    monkeypatch.setattr(
+        storage, "list_sizes", lambda p: {k: len(v) for k, v in objects.items() if k.startswith(p)}
+    )
     monkeypatch.setattr("django.db.transaction.on_commit", lambda f, **kw: f())
     return objects
 
@@ -232,3 +236,101 @@ def test_deleting_an_album_removes_its_files(studio, bucket):
     assert bucket == {}
     with bypass_rls():
         assert AlbumDesign.objects.count() == 0
+
+
+def test_album_from_a_folder(studio, monkeypatch):
+    removed = []
+    monkeypatch.setattr(
+        "apps.photos.tasks.delete_event_files.defer", lambda **kw: removed.append(kw["event_id"])
+    )
+    assert studio.json("post", URL, {"from_folder": True, "title": " "}).status_code == 400
+    r = studio.json("post", URL, {"from_folder": True, "title": "Kavya wedding"})
+    assert r.status_code == 201, r.content
+    album = r.json()
+    assert album["from_folder"] is True and album["photos"] == []
+    event_id = album["event_id"]
+
+    # The photos go through the normal upload, and none of them needs a client's selection.
+    assert studio.json("post", f"/api/v1/events/{event_id}/uploads", {}).status_code == 201
+    with bypass_rls():
+        photo = Photo.objects.create(
+            studio=studio.event.studio,
+            event_id=event_id,
+            original_filename="a.jpg",
+            relative_path="a.jpg",
+            status="ready",
+            preview_key="a",
+            thumb_key="a",
+        )
+    shown = studio.get(f"{URL}/{album['id']}").json()
+    assert [p["id"] for p in shown["photos"]] == [str(photo.pk)]
+    saved = studio.json("patch", f"{URL}/{album['id']}", {"pages": [page(photo)]})
+    assert saved.status_code == 200, saved.content
+
+    # It never appears among the events, and deleting the album removes its photos.
+    assert event_id not in [e["id"] for e in studio.get("/api/v1/events").json()]
+    assert studio.get(f"/api/v1/events/{event_id}").status_code == 404
+    assert studio.json("delete", f"{URL}/{album['id']}", {}).status_code == 204
+    with bypass_rls():
+        assert not Event.objects.filter(pk=event_id).exists()
+        assert Event.objects.filter(pk=studio.event.pk).exists()
+    assert removed == [event_id]
+
+
+def test_folder_albums_count_towards_the_plan(studio, monkeypatch):
+    limits = Limits(name="Trial", max_active_events=2, max_photos_per_event=100, max_staff=1)
+    monkeypatch.setattr(Subscription, "limits", property(lambda self: limits))
+    body = {"from_folder": True, "title": "One"}
+    assert studio.json("post", URL, body).status_code == 201
+    refused = studio.json("post", URL, body)
+    assert refused.status_code >= 400
+    assert "albums started from a folder" in refused.json()["detail"]
+
+
+def psd_layout(background, mask):
+    whole = {"x": 0, "y": 0, "w": 1, "h": 1}
+    slot = {"x": 0.1, "y": 0.1, "w": 0.3, "h": 0.8, "z": 10, "mask": mask}
+    return {"slots": [slot], "art": [{**whole, "name": background, "z": 0}]}
+
+
+def test_psd_template_pictures(studio, bucket, make_studio):
+    assert studio.json("post", "/api/v1/design-art", {"count": 0}).status_code == 400
+    made = studio.json("post", "/api/v1/design-art", {"count": 2}).json()
+    background, mask = (m["name"] for m in made)
+    layout = psd_layout(background, mask)
+    body = {"name": "Our PSD", "data": {"style": STYLE, "layouts": [layout]}}
+
+    # Refused until every picture is stored.
+    assert studio.json("post", "/api/v1/design-templates", body).status_code == 400
+    prefix = f"studios/{studio.event.studio_id}/album-art/"
+    keys = [f"{prefix}{n}-{s}.webp" for n in (background, mask) for s in ("full", "screen")]
+    for key in keys:
+        bucket[key] = b"picture"
+    saved = studio.json("post", "/api/v1/design-templates", body)
+    assert saved.status_code == 201, saved.content
+    template = saved.json()
+    assert template["data"]["layouts"][0] == layout
+    assert set(template["art_urls"]) == {background, mask}
+
+    # An album keeps the pictures alive after the template is deleted.
+    album = studio.json("post", URL, {"event_id": str(studio.event.pk)}).json()
+    pages = [{**page(studio.photos[0]), **layout}]
+    r = studio.json("patch", f"{URL}/{album['id']}", {"pages": pages})
+    assert r.status_code == 200, r.content
+    shown = studio.get(f"{URL}/{album['id']}").json()
+    assert shown["pages"][0]["slots"][0]["mask"] == mask
+    assert shown["art_urls"][background]["full"].endswith(f"{background}-full.webp")
+    url = f"/api/v1/design-templates/{template['id']}"
+    assert studio.json("delete", url, {}).status_code == 204
+    assert set(keys) <= set(bucket)
+    assert studio.json("delete", f"{URL}/{album['id']}", {}).status_code == 204
+    assert not set(keys) & set(bucket)
+
+
+def test_art_of_another_studio_cannot_be_used(studio, bucket, make_studio):
+    other, _ = make_studio("other")
+    name = "a" * 32
+    for size in ("full", "screen"):
+        bucket[f"studios/{other.pk}/album-art/{name}-{size}.webp"] = b"theirs"
+    body = {"name": "Theirs", "data": {"style": STYLE, "layouts": [psd_layout(name, name)]}}
+    assert studio.json("post", "/api/v1/design-templates", body).status_code == 400

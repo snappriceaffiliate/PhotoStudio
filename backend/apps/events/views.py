@@ -74,7 +74,8 @@ class EventViewSet(viewsets.ModelViewSet):
         first_photo = Photo.objects.filter(event=OuterRef("pk"), status="ready").order_by(
             "sort_order", "relative_path"
         )
-        return Event.objects.for_studio(self.request.studio_id).annotate(
+        events = Event.objects.for_studio(self.request.studio_id).filter(album_only=False)
+        return events.annotate(
             photo_count=Count("photos", filter=Q(photos__status="ready"), distinct=True),
             hq_count=Count(
                 "photos", filter=Q(photos__status="ready") & ~Q(photos__hq_key=""), distinct=True

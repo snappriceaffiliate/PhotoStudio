@@ -1,10 +1,19 @@
 /** Draws album pages. Used for the screen, the client's pages, the photo editor and printing. */
 import { applyLook, isNeutral, measureLight, NO_AUTO, type AutoLight } from './look';
-import { ASPECT, type AlbumPage, type PlacedPhoto, type Slot, type Style } from './types';
+import { ASPECT, type AlbumPage, type Art, type Layout, type PlacedPhoto, type Slot, type Style } from './types';
 
 export type Picture = ImageBitmap | HTMLCanvasElement | HTMLImageElement;
-/** Finds a photo's picture; undefined while it is loading. */
+/** Finds the picture of a photo, or of PSD art (`artId`); undefined while it is loading. */
 export type PictureOf = (photoId: string) => Picture | undefined;
+
+export const artId = (name: string) => `art:${name}`;
+/** The PSD pictures a page needs, frame shapes included. */
+export const artOf = ({ slots, art }: Layout): string[] => [...(art ?? []).map((a) => a.name), ...slots.flatMap((s) => (s.mask ? [s.mask] : []))];
+
+/** Frames and PSD art from back to front. Frames without an order (added by hand) come last. */
+export function backToFront({ slots, art }: Layout): ({ art: Art } | { slot: Slot; i: number })[] {
+  return [...(art ?? []).map((a) => ({ z: a.z, art: a })), ...slots.map((slot, i) => ({ z: slot.z ?? 2000, slot, i }))].sort((a, b) => a.z - b.z);
+}
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -81,6 +90,14 @@ export function drawPhoto(picture: Picture, photo: PlacedPhoto, part: Rect, widt
   return canvas;
 }
 
+/** Keeps only what lies inside the frame's shape. */
+export function cutShape(canvas: HTMLCanvasElement, shape: Picture, at: Rect = { x: 0, y: 0, w: canvas.width, h: canvas.height }) {
+  const context = contextOf(canvas);
+  context.globalCompositeOperation = 'destination-in';
+  context.drawImage(shape, at.x, at.y, at.w, at.h);
+  context.globalCompositeOperation = 'source-over';
+}
+
 function framePath(context: CanvasRenderingContext2D, r: Rect, radius: number) {
   context.beginPath();
   if (radius > 0) context.roundRect(r.x, r.y, r.w, r.h, Math.min(radius, r.w / 2, r.h / 2));
@@ -96,15 +113,26 @@ export function drawPage(canvas: HTMLCanvasElement, page: AlbumPage, width: numb
   context.fillStyle = style.background;
   context.fillRect(0, 0, width, height);
   let complete = true;
-  page.slots.forEach((slot, i) => {
+  for (const item of backToFront(page)) {
+    if ('art' in item) {
+      const { art } = item, picture = pictureOf(artId(art.name));
+      if (picture) context.drawImage(picture, art.x * width, art.y * height, art.w * width, art.h * height);
+      else complete = false;
+      continue;
+    }
+    const { slot, i } = item;
     const r = slotRect(slot, style, width);
+    const shape = slot.mask ? pictureOf(artId(slot.mask)) : undefined;
+    if (slot.mask && !shape) { complete = false; continue; }
     const photo = page.photos[i];
     const picture = photo && pictureOf(photo.id);
     context.save();
     framePath(context, r, style.radius * height);
     if (picture) {
       context.clip();
-      context.drawImage(drawPhoto(picture, photo, visiblePart(photo, picture.width, picture.height, r), r.w, r.h), r.x, r.y);
+      const drawn = drawPhoto(picture, photo, visiblePart(photo, picture.width, picture.height, r), r.w, r.h);
+      if (shape) cutShape(drawn, shape);
+      context.drawImage(drawn, r.x, r.y);
     } else {
       if (photo) complete = false;
       // An empty frame is only marked on screen; it stays blank on a finished page.
@@ -112,13 +140,13 @@ export function drawPage(canvas: HTMLCanvasElement, page: AlbumPage, width: numb
       if (photo) context.fill();
     }
     context.restore();
-    if (style.border > 0 && photo) {
+    if (style.border > 0 && photo && !shape) {
       context.strokeStyle = style.border_color;
       context.lineWidth = Math.max(1, style.border * height);
       framePath(context, r, style.radius * height);
       context.stroke();
     }
-  });
+  }
   return complete;
 }
 

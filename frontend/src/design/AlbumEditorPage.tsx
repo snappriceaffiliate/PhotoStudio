@@ -9,6 +9,7 @@ import { Loading } from '../components/Layouts';
 import { usePageTitle } from '../components/usePageTitle';
 import { finishedPage, saveEditedPage } from './finish';
 import { FinishPanel } from './FinishPanel';
+import { addFolder, folderJob, MAX_FOLDER_PHOTOS, originalsOf, readFolder, watchFolderJobs } from './folder';
 import { LayoutPanel } from './LayoutPanel';
 import { LightPanel } from './LightPanel';
 import { LOOKS } from './look';
@@ -16,10 +17,10 @@ import { dropLayers, keptLayers, pageToPsd } from './photocraft';
 import { PhotoEditor } from './PhotoEditor';
 import { PhotoStore, picture } from './photos';
 import { autoPlace, newPageId, placePhoto } from './place';
-import type { Picture } from './render';
+import { artId, artOf, type Picture } from './render';
 import { PageThumb, Spread } from './Spread';
 import { TemplatePicker } from './TemplatePicker';
-import { EDIT_WIDTH, SHEET, type AlbumPage, type Design, type LookPreset, type PlacedPhoto, type Template } from './types';
+import { EDIT_WIDTH, MAX_PAGES, SHEET, type AlbumPage, type Design, type LookPreset, type PlacedPhoto, type Template } from './types';
 import './design.css';
 
 /** Undo history. A drag or a slider makes many changes under one `tag`: they undo in one step. */
@@ -51,6 +52,16 @@ export function AlbumEditorPage() {
   return <Workspace key={designId} id={designId} studioName={user.studio.name} />;
 }
 
+/** What the folder upload is doing, once the album is open. */
+export function folderStatus(job: ReturnType<typeof folderJob>): string {
+  const p = job?.progress;
+  if (!job || !p) return '';
+  const failed = p.failures.length ? `${p.failures.length} could not be added: ${p.failures.slice(0, 3).map((f) => f.path).join(', ')}${p.failures.length > 3 ? '…' : ''}` : '';
+  if (!job.running) return failed;
+  const doing = p.phase === 'hq' ? `Saving clearer online copies, ${p.hqSent} of ${p.hqTotal}. Keep this tab open.` : p.phase === 'finishing' ? '' : `Adding photos, ${p.alreadyUploaded + p.sent} of ${p.total}…`;
+  return [doing, failed].filter(Boolean).join(' ');
+}
+
 function Workspace({ id, studioName }: { id: string; studioName: string }) {
   const confirm = useConfirm();
   const [store] = useState(() => new PhotoStore());
@@ -77,17 +88,48 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
     api<Design>(`/designs/${id}`).then((d) => {
       if (!current) return;
       store.setPhotos(d.photos);
+      store.addArt(d.art_urls);
       dispatch({ type: 'load', pages: d.pages });
       stored.current = { pages: d.pages, title: d.title };
       setTitle(d.title);
       setDesign(d);
-      setPicking(d.pages.length === 0);
+      setPicking(d.pages.length === 0 && d.photos.length > 0);
     }).catch(() => current && setError('This album could not be opened. It may have been deleted.'));
-    api<Template[]>('/design-templates').then((t) => current && setTemplates(t)).catch(() => undefined);
+    api<Template[]>('/design-templates').then((t) => { if (!current) return; t.forEach((x) => store.addArt(x.art_urls)); setTemplates(t); }).catch(() => undefined);
     api<LookPreset[]>('/design-looks').then((l) => current && setLooks(l)).catch(() => undefined);
     return () => { current = false; };
   }, [id, store]);
   useEffect(() => store.subscribe(redraw), [store]);
+
+  /* ---- Photos from a folder ---- */
+  const folderInput = useRef<HTMLInputElement>(null);
+  const job = folderJob(id);
+  useEffect(() => watchFolderJobs(redraw), []);
+  const loaded = !!design;
+  useEffect(() => {
+    if (!loaded || !job) return;
+    let current = true;
+    void job.ready.then(async () => {
+      const fresh = await api<Design>(`/designs/${id}`);
+      if (!current) return;
+      store.setPhotos(fresh.photos);
+      store.setOriginals(new Map([...store.originals, ...originalsOf(job, fresh.photos)]));
+      setDesign((d) => d && { ...d, photos: fresh.photos });
+      if (fresh.pages.length === 0 && stored.current.pages.length === 0) setPicking(fresh.photos.length > 0);
+    }).catch((err) => { if (current) setError(err instanceof Error ? err.message : 'The photos could not be added.'); });
+    return () => { current = false; };
+  }, [loaded, job, id, store]);
+
+  function addPhotos(list: FileList | null) {
+    if (!list?.length || !design) return;
+    const { files } = readFolder(list);
+    if (!files.length) { setError('That folder has no JPG or RAW photos.'); return; }
+    const known = new Set(design.photos.map((p) => p.relative_path));
+    if (known.size + files.filter((f) => !known.has(f.path)).length > MAX_FOLDER_PHOTOS) { setError(`An album can hold up to ${MAX_FOLDER_PHOTOS} photos. Choose a folder with only the selected ones.`); return; }
+    setError('');
+    addFolder(id, design.event_id, files);
+    redraw();
+  }
 
   /* ---- Saving ---- */
   const writing = useRef(Promise.resolve());
@@ -206,6 +248,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
     }
     const pictures = new Map<string, Picture>();
     for (const { id: photo } of current.photos) pictures.set(photo, await store.load(photo, 'best'));
+    for (const name of artOf(current)) pictures.set(artId(name), await store.load(artId(name), 'best'));
     const width = current.photos.length && current.photos.every((p) => store.originals.has(p.id)) ? EDIT_WIDTH : SHEET.width * 150;
     return pageToPsd(current, width, (x) => pictures.get(x), (x) => design!.photos.find((p) => p.id === x)?.filename ?? 'Photo');
   }
@@ -276,7 +319,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
           </ol>
           {pages.length > 0 && (
             <div className="album-page-tools">
-              <button className="ghost" onClick={addPage} disabled={pages.length >= 80}>Add page</button>
+              <button className="ghost" onClick={addPage} disabled={pages.length >= MAX_PAGES}>Add page</button>
               <button className="ghost" aria-label="Move page up" disabled={index === 0} onClick={() => movePage(-1)}>↑</button>
               <button className="ghost" aria-label="Move page down" disabled={index >= pages.length - 1} onClick={() => movePage(1)}>↓</button>
               <button className="ghost" aria-label="Delete page" disabled={pages.length < 2} onClick={() => { setPages(pages.filter((_, i) => i !== index)); setSlot(null); }}>Delete</button>
@@ -285,6 +328,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
         </nav>
 
         <main className="album-stage">
+          {!page && <p className="album-hint album-empty">{job?.running ? 'Your photos are being added…' : design.photos.length ? 'Choose a template to lay out the album.' : 'No photos yet. Choose “Add photos” below.'}</p>}
           {page && (
             <>
               <Spread page={page} store={store} edited={editedPicture(page)} selected={slot} framing={framing}
@@ -306,7 +350,16 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
             </>
           )}
           <section className="album-strip" aria-label="Selected photos">
-            <p>{design.photos.length} selected photos · {design.photos.filter((p) => !used.has(p.id)).length} not placed</p>
+            <p>
+              <span>{design.photos.length} selected photos · {design.photos.filter((p) => !used.has(p.id)).length} not placed</span>
+              {design.from_folder && (
+                <>
+                  <input ref={folderInput} type="file" multiple hidden aria-label="Folder of photos to add" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} {...{ webkitdirectory: '' }} />
+                  <button className="ghost" disabled={job?.running} onClick={() => folderInput.current?.click()}>Add photos</button>
+                  <span role="status">{folderStatus(job)}</span>
+                </>
+              )}
+            </p>
             <ul>
               {design.photos.map((p) => (
                 <li key={p.id} className={used.has(p.id) ? 'used' : ''} style={{ '--ratio': (p.width ?? 3) / (p.height ?? 2) } as CSSProperties}>
@@ -328,7 +381,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
             {page && tab === 'layout' && (
               <LayoutPanel page={page} pages={pages} photos={design.photos} templates={templates} framing={framing} selected={slot} setFraming={setFraming}
                 setPage={setPage} setPages={setPages} setSelected={setSlot}
-                onSaved={(t) => setTemplates((all) => [...all.filter((x) => x.id !== t.id), t])} />
+                onSaved={(t) => { store.addArt(t.art_urls); setTemplates((all) => [...all.filter((x) => x.id !== t.id), t]); }} store={store} />
             )}
             {page && tab === 'light' && (
               <LightPanel page={page} pages={pages} selected={slot} store={store} looks={looks} setPages={setPages}
@@ -345,6 +398,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
 
       {picking && (
         <TemplatePicker photos={design.photos} store={store} templates={templates} canClose={pages.length > 0} onClose={() => setPicking(false)}
+          onAdded={(t) => { store.addArt(t.art_urls); setTemplates((all) => [...all.filter((x) => x.id !== t.id), t]); }}
           onUse={(t, n) => void applyTemplate(t, n)} onDeleted={(t) => setTemplates((all) => all.filter((x) => x.id !== t.id))} />
       )}
       {editing && page && (

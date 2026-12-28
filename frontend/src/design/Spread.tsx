@@ -1,7 +1,7 @@
 /** The open spread, drawn on a canvas, with its frames on top for selecting, moving and resizing. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PhotoStore } from './photos';
-import { contextOf, drawPage, slotRect, visiblePart, type Picture } from './render';
+import { artId, artOf, contextOf, drawPage, slotRect, visiblePart, type Picture } from './render';
 import { ASPECT, type AlbumPage, type PlacedPhoto, type Slot } from './types';
 
 function draw(canvas: HTMLCanvasElement | null, page: AlbumPage, width: number, store: PhotoStore, quality: 'thumb' | 'screen', edited?: Picture) {
@@ -28,7 +28,7 @@ export function PageThumb({ page, store, edited }: { page: AlbumPage; store: Pho
   useEffect(() => {
     if (!seen) return;
     // Runs after every render (a photo may have arrived), but draws only when something changed.
-    const missing = page.edited ? Number(!edited) : page.photos.filter((p) => !store.now(p.id, 'thumb')).length;
+    const missing = page.edited ? Number(!edited) : [...page.photos.map((p) => p.id), ...artOf(page).map(artId)].filter((id) => !store.now(id, 'thumb')).length;
     const key = `${missing}|${JSON.stringify(page)}`;
     if (key === drawn.current) return;
     drawn.current = key;

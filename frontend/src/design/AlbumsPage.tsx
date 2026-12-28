@@ -1,10 +1,11 @@
-/** The studio's albums, and starting one from an event whose client has chosen photos. */
+/** The studio's albums, and starting one from an event whose client has chosen photos or a folder. */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { useConfirm } from '../components/ConfirmDialog';
 import { SkeletonRows } from '../components/Skeletons';
 import { usePageTitle } from '../components/usePageTitle';
+import { FolderStart } from './FolderStart';
 import { STATUS_LABELS, type Design, type DesignStatus, type DesignSummary } from './types';
 import './design.css';
 
@@ -38,7 +39,9 @@ export function AlbumsPage() {
     }
   }
   async function remove(album: DesignSummary) {
-    if (!(await confirm({ title: `Delete ${album.title}?`, message: 'The album design and the client\'s link are deleted. The event and its photos stay.', confirmLabel: 'Delete album', danger: true }))) return;
+    if (!(await confirm({ title: `Delete ${album.title}?`, message: album.from_folder
+      ? 'The album, the client\'s link and the online copies of the photos are deleted. The photos on your computer stay.'
+      : 'The album design and the client\'s link are deleted. The event and its photos stay.', confirmLabel: 'Delete album', danger: true }))) return;
     try {
       await api(`/designs/${album.id}`, { method: 'DELETE' });
       setAlbums((all) => all && all.filter((a) => a.id !== album.id));
@@ -49,11 +52,14 @@ export function AlbumsPage() {
     <>
       <div className="page-header"><h1>Albums</h1></div>
       {error && <p className="error" role="alert">{error}</p>}
-      <section className="panel">
-        <h2>Start an album</h2>
+      <div className="album-ways">
+      <section className="panel" aria-labelledby="from-event">
+        <h2 id="from-event">From an event</h2>
         {events && events.length === 0 ? (
-          <p className="muted">Albums are made from the photos a client chooses. Once a client has chosen photos in an <Link to="/events">event</Link>, it appears here.</p>
+          <p className="muted">Once a client has chosen photos in an <Link to="/events">event</Link>, it appears here.</p>
         ) : (
+          <>
+          <p className="muted">For photos your client chose in PickSnap.</p>
           <div className="album-start">
             <label>Event
               <select value={chosen} onChange={(e) => setChosen(e.target.value)}>
@@ -63,8 +69,11 @@ export function AlbumsPage() {
             </label>
             <button disabled={!chosen || busy} onClick={() => void start()}>{busy ? 'Starting…' : 'Start album'}</button>
           </div>
+          </>
         )}
       </section>
+      <FolderStart />
+      </div>
       {!albums && !error && <SkeletonRows />}
       {albums && albums.length > 0 && (
         <ul className="album-list">
@@ -72,7 +81,7 @@ export function AlbumsPage() {
             <li key={a.id} className="panel">
               <div>
                 <h2><Link to={`/albums/${a.id}`}>{a.title}</Link></h2>
-                <p className="muted">{a.event_title} · {a.page_count} page{a.page_count === 1 ? '' : 's'} · changed {new Date(a.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                <p className="muted">{a.from_folder ? 'From a folder' : a.event_title} · {a.page_count} page{a.page_count === 1 ? '' : 's'} · changed {new Date(a.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                 {a.client_comment && <p className="album-comment">“{a.client_comment}”</p>}
               </div>
               <span className={`status ${CHIP[a.status]}`}>{STATUS_LABELS[a.status]}</span>

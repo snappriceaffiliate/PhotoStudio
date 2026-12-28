@@ -2,10 +2,12 @@
  * and the studio's own originals (never uploaded) for printing. */
 import { api } from '../api/client';
 import { decode, extensionOf, JPEG_EXTENSIONS, RAW_EXTENSIONS } from '../compression/compress';
-import type { AlbumPhoto } from './types';
+import type { AlbumPhoto, ArtUrls } from './types';
 
 export type Quality = 'thumb' | 'screen' | 'best';
-const LIMITS: Record<Quality, number> = { thumb: 260, screen: 24, best: 9 };
+/** How many pictures stay loaded. PSD art has its own room, so it never pushes photos out. */
+const LIMITS: Record<string, number> = { thumb: 260, screen: 24, best: 9, 'art-thumb': 300, 'art-screen': 60, 'art-best': 1 };
+const groupOf = (id: string, quality: Quality) => (id.startsWith('art:') ? `art-${quality}` : quality);
 const THUMB_WIDTH = 420;
 
 /** Finds each photo's original in a chosen folder. A name that appears in several folders is
@@ -42,6 +44,11 @@ export class PhotoStore {
   private listeners = new Set<() => void>();
   private failed = new Set<string>();
 
+  private art: ArtUrls = {};
+
+  addArt(urls: ArtUrls | undefined) { this.art = { ...this.art, ...urls }; }
+  artUrl(name: string): string | undefined { return this.art[name]?.screen; }
+
   setPhotos(photos: AlbumPhoto[]) { this.photos = new Map(photos.map((p) => [p.id, p])); }
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -55,15 +62,15 @@ export class PhotoStore {
 
   /** The picture if it is loaded; otherwise starts loading it and tells subscribers when it is. */
   now(id: string, quality: Quality): ImageBitmap | undefined {
-    const key = `${quality}:${id}`;
+    const key = `${groupOf(id, quality)}:${id}`;
     const picture = this.ready.get(key);
     if (picture) { void this.load(id, quality); return picture; }
     if (!this.failed.has(key)) void this.load(id, quality).then(() => this.changed(), () => { this.failed.add(key); });
-    return quality === 'screen' ? this.ready.get(`thumb:${id}`) : undefined;
+    return quality === 'screen' ? this.ready.get(`${groupOf(id, 'thumb')}:${id}`) : undefined;
   }
 
   load(id: string, quality: Quality): Promise<ImageBitmap> {
-    const key = `${quality}:${id}`;
+    const group = groupOf(id, quality), key = `${group}:${id}`;
     const known = this.kept.get(key);
     if (known) {
       this.kept.delete(key); // move to the end: the oldest are dropped first
@@ -73,15 +80,20 @@ export class PhotoStore {
     const picture = this.fetch(id, quality);
     this.kept.set(key, picture);
     picture.then((p) => { if (this.kept.get(key) === picture) this.ready.set(key, p); }, () => this.kept.delete(key));
-    const same = [...this.kept.keys()].filter((k) => k.startsWith(`${quality}:`));
+    const same = [...this.kept.keys()].filter((k) => k.startsWith(`${group}:`));
     // The memory is freed once nothing draws from the picture any more, so nothing is closed here.
-    for (const old of same.slice(0, Math.max(0, same.length - LIMITS[quality]))) this.drop(old);
+    for (const old of same.slice(0, Math.max(0, same.length - LIMITS[group]))) this.drop(old);
     return picture;
   }
 
   private drop(key: string) { this.kept.delete(key); this.ready.delete(key); }
 
   private async fetch(id: string, quality: Quality): Promise<ImageBitmap> {
+    if (id.startsWith('art:')) {
+      const urls = this.art[id.slice(4)];
+      if (!urls) throw new Error('A picture of the PSD template is missing. Reload the page.');
+      return picture(quality === 'best' ? urls.full : urls.screen, quality === 'thumb' ? THUMB_WIDTH : undefined);
+    }
     const photo = this.photos.get(id);
     if (!photo) throw new Error('A photo is missing from this album. Reload the page.');
     const original = quality === 'best' ? this.originals.get(id) : undefined;

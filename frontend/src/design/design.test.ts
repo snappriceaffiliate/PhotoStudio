@@ -60,7 +60,7 @@ describe('automatic placement', () => {
 
   it('keeps settings when the page layout changes', () => {
     const [page] = autoPlace([photo(1), photo(2, true)], TEMPLATES[0].data, { ...NEUTRAL, warmth: 9 });
-    const next = relayout(page, [{ x: 0, y: 0, w: 0.2, h: 1 }, { x: 0.5, y: 0, w: 0.5, h: 1 }], new Map([1, 2].map((i) => [`f${i}`, photo(i, i === 2)])));
+    const next = relayout(page, { slots: [{ x: 0, y: 0, w: 0.2, h: 1 }, { x: 0.5, y: 0, w: 0.5, h: 1 }] }, new Map([1, 2].map((i) => [`f${i}`, photo(i, i === 2)])));
     expect(next.photos.map((p) => p.id)).toEqual(['f2', 'f1']);
     expect(next.photos[0].look.warmth).toBe(9);
     expect(matchFrames([1.5, 1.5], next.slots)).toEqual([0, 1]);

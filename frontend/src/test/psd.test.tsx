@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+/** Album templates made from PSD files. */
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import axe from 'axe-core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { templateFrom } from '../design/LayoutPanel';
+import { LOOKS, NEUTRAL } from '../design/look';
+import { PhotoStore } from '../design/photos';
+import { autoPlace, relayout } from '../design/place';
+import type { Built, Choice, Inspection } from '../design/psd/messages';
+import { byName, storePage } from '../design/psd/PsdTemplate';
+import { drawingOrder, findPlaceholders, isHint, looksLikePhoto, photoInGroup, type Leaf } from '../design/psd/rules';
+import { backToFront } from '../design/render';
+import type { AlbumPhoto, Layout } from '../design/types';
+import { callsTo, installBrowserMocks, mockApi, owner, press, renderApp, session } from './harness';
+
+installBrowserMocks();
+
+const SHEET = { width: 10800, height: 3600 };
+const leaf = (id: number, name: string, kind: Leaf['kind'], [x, y, w, h]: number[], extra: Partial<Leaf> = {}): Leaf => ({ id, name, kind, box: { x, y, w, h }, solid: 1, ...extra });
+const chosen = (leaves: Leaf[]) => findPlaceholders(leaves, SHEET).filter((p) => p.on).map((p) => p.id);
+const background = leaf(0, 'Background', 'pixel', [0, 0, 10800, 3600]);
+
+describe('finding placeholders', () => {
+  it('takes shapes with a photo clipped to them, not their white frames', () => {
+    expect(chosen([background, leaf(1, 'White frame', 'shape', [400, 400, 2200, 2600]), leaf(2, 'Rectangle 1', 'shape', [500, 500, 2000, 2400]), leaf(3, 'DSC_1', 'pixel', [300, 300, 2500, 2800], { base: 2 })])).toEqual([2]);
+  });
+  it('takes smart objects, but not decorations or a full-page texture', () => {
+    expect(chosen([leaf(0, 'Texture', 'smart', [0, 0, 10800, 3600]), leaf(1, 'couple', 'smart', [500, 500, 2000, 2400], { solid: 0.78 }), leaf(2, 'Gold flower', 'smart', [4000, 1000, 1500, 1500]), leaf(3, 'splash 2', 'smart', [6000, 500, 3000, 2500]), leaf(4, 'ring', 'smart', [7000, 500, 2000, 2000], { solid: 0.2 })])).toEqual([1]);
+  });
+  it('goes by names, and by the group', () => {
+    for (const name of ['Photo 1', 'IMG-02', 'your image here', 'Photo Frame 3', 'Placeholder']) expect(looksLikePhoto(name), name).toBe(true);
+    for (const name of ['Photo background', 'imagination', 'Layer 4', 'photo border']) expect(looksLikePhoto(name), name).toBe(false);
+    const card = leaf(1, 'card', 'shape', [400, 400, 2200, 2800]), hole = leaf(2, 'Layer', 'pixel', [500, 500, 2000, 2400]), pin = leaf(3, 'pin', 'pixel', [1400, 380, 90, 90]);
+    expect(photoInGroup([card, hole, pin])).toBe(hole);
+  });
+  it('falls back to pasted photos only when nothing else says "photo"', () => {
+    const pasted = leaf(1, 'Layer 1', 'pixel', [500, 500, 4000, 2600]);
+    expect(chosen([background, pasted])).toEqual([1]);
+    expect(chosen([background, pasted, leaf(2, 'Photo 1', 'shape', [6000, 500, 4000, 2600])])).toEqual([2]);
+    expect(chosen([background])).toEqual([]);
+  });
+  it('drops "Place photo here" but keeps names', () => {
+    const hole = [{ x: 500, y: 500, w: 2000, h: 2400 }];
+    expect(isHint(leaf(1, '', 'text', [700, 1500, 900, 200], { text: 'Place photo here' }), hole)).toBe(true);
+    expect(isHint(leaf(2, '', 'text', [700, 100, 900, 200], { text: 'Place photo here' }), hole)).toBe(false);
+    expect(isHint(leaf(3, '', 'text', [700, 1500, 900, 200], { text: 'Rahul & Sneha' }), hole)).toBe(false);
+  });
+  it('keeps decorations above the photos they cover, and frames below their own photo', () => {
+    const leaves = [background, leaf(1, 'frame a', 'shape', [0, 0, 2000, 2000]), leaf(2, 'a', 'shape', [100, 100, 1800, 1800]), leaf(3, 'frame b', 'shape', [1500, 0, 2000, 2000]), leaf(4, 'b', 'shape', [1950, 100, 1500, 1800]), leaf(5, 'flower', 'pixel', [100, 1500, 500, 500])];
+    const { slotZ, layerZ } = drawingOrder(leaves, [leaves[4], leaves[2]]);
+    expect([slotZ.get(2), slotZ.get(4)]).toEqual([10, 20]);
+    expect([0, 1, 3, 5].map((id) => layerZ.get(id))).toEqual([0, 0, 15, 15]);
+  });
+});
+
+const photo = (n: number, tall = false): AlbumPhoto => ({ id: `f${n}`, filename: `${n}.jpg`, relative_path: `${n}.jpg`, width: tall ? 800 : 1200, height: tall ? 1200 : 800, has_hq: false, thumb_url: `/${n}`, preview_url: `/${n}` });
+const psdPage = (name: string, ...boxes: number[][]): Layout => ({ slots: boxes.map(([x, w], i) => ({ x, y: 0, w, h: 1, z: (i + 1) * 10 })), art: [{ name, x: 0, y: 0, w: 1, h: 1, z: 0 }] });
+const style = { background: '#ffffff', gap: 0, radius: 0, border: 0, border_color: '#ffffff' };
+
+describe('laying out PSD pages', () => {
+  const layouts = [psdPage('a', [0, 0.5], [0.5, 0.5]), psdPage('b', [0, 0.22], [0.3, 0.22]), psdPage('c', [0, 0.5])];
+  it('uses every page once before repeating, and the best fitting one first', () => {
+    const pages = autoPlace([photo(1, true), photo(2, true), photo(3), photo(4), photo(5), photo(6), photo(7), photo(8)], { style, layouts }, NEUTRAL);
+    expect(pages.map((p) => p.art![0].name).slice(0, 3)).toEqual(['b', 'a', 'c']);
+    expect(pages.flatMap((p) => p.photos.map((x) => x.id)).sort()).toEqual(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8']);
+  });
+  it('leaves frames empty when too few photos are left', () => {
+    const [page] = autoPlace([photo(1)], { style, layouts: [layouts[0]] }, LOOKS[0].data);
+    expect([page.slots.length, page.photos.length]).toEqual([2, 1]);
+  });
+  it('takes the art along when the page changes or is saved as a template', () => {
+    const [page] = autoPlace([photo(1), photo(2)], { style, layouts: [layouts[0]] }, NEUTRAL);
+    expect(relayout(page, layouts[1], new Map()).art![0].name).toBe('b');
+    expect(relayout(page, { slots: layouts[1].slots }, new Map()).art).toBeUndefined();
+    expect(templateFrom(page, []).layouts).toEqual([layouts[0]]);
+  });
+  it('draws from back to front', () => {
+    const order = backToFront({ slots: [{ x: 0, y: 0, w: 1, h: 1, z: 20 }, { x: 0, y: 0, w: 1, h: 1, z: 10 }, { x: 0, y: 0, w: 1, h: 1 }], art: [{ name: 'over', x: 0, y: 0, w: 1, h: 1, z: 15 }, { name: 'back', x: 0, y: 0, w: 1, h: 1, z: 0 }] });
+    expect(order.map((o) => ('art' in o ? o.art.name : o.i))).toEqual(['back', 1, 'over', 0, 2]);
+  });
+  it('loads the print picture only for print', async () => {
+    const store = new PhotoStore();
+    store.addArt({ a: { full: '/full.webp', screen: '/screen.webp' } });
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { asked.push(url); return new Response('x'); }));
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 1, height: 1 })));
+    await store.load('art:a', 'screen');
+    await store.load('art:a', 'best');
+    expect(asked).toEqual(['/screen.webp', '/full.webp']);
+    await expect(store.load('art:gone', 'screen')).rejects.toThrow('PSD template is missing');
+  });
+});
+
+const inspected = vi.fn<(file: File) => Promise<Inspection>>();
+const built = vi.fn<(file: File, choice: Choice) => Promise<Built>>();
+vi.mock('../design/psd/client', () => ({ inspectPsd: (f: File) => inspected(f), buildPsd: (f: File, c: Choice) => built(f, c) }));
+const piece = () => ({ full: new Blob(['f']), screen: new Blob(['s']) });
+const names = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `n${i}`, full: `https://put.test/n${i}-full`, screen: `https://put.test/n${i}-screen` }));
+
+beforeEach(() => {
+  const context = new Proxy({}, { get: (_, key) => (key === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : () => undefined), set: () => true });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => context as never);
+  inspected.mockReset();
+  built.mockReset();
+});
+
+describe('adding a PSD template', () => {
+  it('shows what was found, takes corrections, uploads and offers the template', async () => {
+    inspected.mockImplementation(async (file) => {
+      if (file.name.includes('3')) throw new Error('This page is 12 × 30 inch.');
+      return {
+        ...SHEET, preview: { width: 1600, height: 533 } as ImageBitmap, notes: [],
+        places: [{ id: 4, box: { x: 500, y: 500, w: 2000, h: 2400 }, on: true }, { id: 6, box: { x: 6000, y: 500, w: 3000, h: 2400 }, on: false }],
+        texts: [{ id: 9, text: 'Rahul & Sneha', box: { x: 0, y: 0, w: 900, h: 90 }, keep: true }],
+      };
+    });
+    built.mockResolvedValue({ slots: [{ x: 0.1, y: 0.1, w: 0.2, h: 0.6, z: 10, mask: piece() }], art: [{ x: 0, y: 0, w: 1, h: 1, z: 0, piece: piece() }] });
+    const design = { id: 'd1', title: 'A', event_id: 'e1', event_title: 'A', from_folder: false, status: 'draft', page_count: 0, share_token: null, client_comment: '', answered_at: null, updated_at: '2026-12-28T10:00:00Z', pages: [], photos: [photo(1), photo(2)], watermarked: false, edited_urls: {} };
+    const put = { 'PUT /n0-full': {}, 'PUT /n0-screen': {}, 'PUT /n1-full': {}, 'PUT /n1-screen': {} };
+    const calls = mockApi({
+      ...session(owner).routes, ...put, 'GET /api/v1/designs/d1': design, 'PATCH /api/v1/designs/d1': design, 'GET /api/v1/design-templates': [], 'GET /api/v1/design-looks': [],
+      'POST /api/v1/design-art': names(2), 'POST /api/v1/design-templates': (c: { body: object }) => ({ id: 't1', ...c.body, art_urls: {} }),
+    });
+    renderApp('/albums/d1');
+    fireEvent.change(await screen.findByLabelText('PSD album pages'), { target: { files: [new File(['x'], 'Royal 10.psd'), new File(['x'], 'Royal 2.psd'), new File(['x'], 'Royal 3.psd')] } });
+    expect(await screen.findByText('Royal 3.psd: This page is 12 × 30 inch.')).toBeTruthy();
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(within(dialog).queryByText(/^Reading/)).toBeNull());
+    expect((within(dialog).getByLabelText('Template name') as HTMLInputElement).value).toBe('Royal');
+    expect(within(screen.getByRole('navigation', { name: 'PSD pages' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Royal 2.psd1 photo', 'Royal 10.psd1 photo']);
+    expect((await axe.run(dialog, { runOnly: ['wcag2a', 'wcag2aa'], rules: { 'color-contrast': { enabled: false } } })).violations.map((v) => v.id)).toEqual([]);
+    press('Not a photo area, 2');
+    press('Add photo area');
+    expect(screen.getByRole('button', { name: 'Remove photo area 3' })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Rahul & Sneha'));
+    press('Royal 10.psd1 photo');
+    press('Photo area 1');
+    expect(screen.getByText('1 page has no photo area and will be left out.')).toBeTruthy();
+    press('Save template');
+    expect(await screen.findByRole('button', { name: 'Use Royal' })).toBeTruthy();
+    expect(built).toHaveBeenCalledTimes(1);
+    const [file, choice] = built.mock.calls[0];
+    expect([file.name, choice.places.map((p) => p.id), choice.removeTexts]).toEqual(['Royal 2.psd', [4, 6, null], [9]]);
+    expect((callsTo(calls, 'POST', '/api/v1/design-templates')[0].body as { data: { layouts: Layout[] } }).data.layouts).toEqual([
+      { slots: [{ x: 0.1, y: 0.1, w: 0.2, h: 0.6, z: 10, mask: 'n1' }], art: [{ x: 0, y: 0, w: 1, h: 1, z: 0, name: 'n0' }] },
+    ]);
+  });
+
+  it('keeps the check open when saving fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"detail":"No room"}', { status: 400 })));
+    await expect(storePage({ slots: [], art: [{ x: 0, y: 0, w: 1, h: 1, z: 0, piece: piece() }] })).rejects.toThrow('No room');
+    expect(byName([new File([], 'p10.psd'), new File([], 'p9.psd')]).map((f) => f.name)).toEqual(['p9.psd', 'p10.psd']);
+  });
+});

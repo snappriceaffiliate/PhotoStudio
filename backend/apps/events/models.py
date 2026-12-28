@@ -32,6 +32,10 @@ class Event(TenantModel):
         default=False,
         help_text="Clients see the HQ copy when they open a photo; off means normal quality.",
     )
+    album_only = models.BooleanField(
+        default=False,
+        help_text="Holds the photos of an album started from a folder. Hidden from Events.",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
