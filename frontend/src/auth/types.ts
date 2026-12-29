@@ -37,7 +37,15 @@ export interface SharingSettings {
 export const isVendor = (user: User | null) => user?.studio?.kind === 'vendor';
 
 /** The first screen after logging in. */
-export const homeOf = (user: User | null) => (isVendor(user) ? '/my-products' : '/events');
+export const homeOf = (user: User | null) => (isVendor(user) ? '/my-products' : '/home');
+
+/** Where to go after logging in from a public page: the service it was about. */
+export function afterLogin(path: string): { from: string } | undefined {
+  if (path === '/photo-selection') return { from: '/events' };
+  if (path === '/album-design') return { from: '/albums' };
+  if (path === '/products') return { from: '/my-products' };
+  return path.startsWith('/products/') ? { from: path } : undefined;
+}
 
 export interface MeResponse {
   user: User | null;

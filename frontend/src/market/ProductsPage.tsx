@@ -6,6 +6,7 @@ import { PhotosIcon } from '../components/Brand';
 import { SkeletonCards } from '../components/Skeletons';
 import { CATEGORIES, type ListingPage } from './listing';
 import { ProductCard, PublicShell } from './parts';
+import { ServiceVideos } from '../components/ServiceVideos';
 import { usePageTitle } from '../components/usePageTitle';
 
 const TYPES = [['', 'All'], ['buy', 'Buy'], ['rent', 'Rent']] as const;
@@ -62,7 +63,7 @@ export function ProductsPage() {
         <div className="shop-head">
           <div>
             <h1>Studio Products</h1>
-            <p className="muted">Buy or rent equipment from photo studios and vendors.</p>
+            <p className="muted">Buy or rent equipment from photo studios and vendors. <a href="#watch">Watch how it works</a></p>
           </div>
           <Link to="/my-products/new" className="button secondary">Sell or rent out yours</Link>
         </div>
@@ -126,6 +127,7 @@ export function ProductsPage() {
           </>
         )}
       </div>
+      <ServiceVideos service="products">New here? <span className="accent">Watch how it works.</span></ServiceVideos>
     </PublicShell>
   );
 }

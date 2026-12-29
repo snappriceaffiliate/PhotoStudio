@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { GuestOnly, Loading, StudioLayout } from './components/Layouts';
 import { NotFoundPage } from './components/StatusScreens';
+import { ScrollToTop } from './components/ScrollToTop';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/AuthPages';
 import { ClientLoginPage, GalleryPage } from './gallery/GalleryPages';
@@ -12,6 +13,7 @@ import { BillingPage } from './pages/BillingPage';
 import { EventPage } from './pages/EventPage';
 import { EventPhotosPage } from './pages/EventPhotosPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { StudioHomePage } from './pages/StudioHomePage';
 import { RemindersPage } from './pages/RemindersPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ThemePage } from './pages/ThemePage';
@@ -31,6 +33,7 @@ const ProductPage = lazy(() => import('./market/ProductPage'));
 export default function App() {
   return (
     <ConfirmProvider>
+    <ScrollToTop />
     <Routes>
       <Route path="/" element={<GuestOnly><Suspense fallback={<Loading />}><PortalPage /></Suspense></GuestOnly>} />
       <Route path="/photo-selection" element={<Suspense fallback={<Loading />}><HomePage /></Suspense>} />
@@ -48,6 +51,7 @@ export default function App() {
       <Route path="/gallery/login" element={<ClientLoginPage />} />
       <Route path="/gallery" element={<GalleryPage />} />
       <Route element={<StudioLayout />}>
+        <Route path="/home" element={<StudioHomePage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
         <Route path="/events/:eventId/photos" element={<EventPhotosPage />} />

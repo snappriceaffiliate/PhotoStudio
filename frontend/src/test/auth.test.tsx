@@ -20,12 +20,12 @@ describe('logging in', () => {
     const { routes } = session();
     mockApi({ ...routes, ...events });
     renderApp('/events');
-    expect(await screen.findByRole('heading', { name: 'Log in to your studio' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Log in to PickSnap' })).toBeTruthy();
     // The logo's name is hidden from screen readers, so the logo carries it.
     expect(screen.getByRole('img', { name: 'PickSnap' })).toBeTruthy();
   });
 
-  it('logs in and lands on the events screen', async () => {
+  it('logs in and lands on Home', async () => {
     const s = session();
     const calls = mockApi({
       ...s.routes, ...events,
@@ -35,9 +35,9 @@ describe('logging in', () => {
       },
     });
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Log in to your studio' });
+    await screen.findByRole('heading', { name: 'Log in to PickSnap' });
     fillLogin();
-    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/auth/login')[0].body).toEqual({
       email: 'owner@lens.test', password: 'a-strong-pass-91',
     });
@@ -47,17 +47,17 @@ describe('logging in', () => {
     const s = session();
     mockApi({ ...s.routes, 'POST /api/v1/auth/login': reply(400, { detail: 'Wrong email or password.' }) });
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Log in to your studio' });
+    await screen.findByRole('heading', { name: 'Log in to PickSnap' });
     fillLogin();
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.');
-    expect(screen.getByRole('heading', { name: 'Log in to your studio' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Log in to PickSnap' })).toBeTruthy();
   });
 
   it('tells people when they are being rate limited', async () => {
     const s = session();
     mockApi({ ...s.routes, 'POST /api/v1/auth/login': reply(429, {}) });
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Log in to your studio' });
+    await screen.findByRole('heading', { name: 'Log in to PickSnap' });
     fillLogin();
     expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts');
   });
@@ -66,7 +66,7 @@ describe('logging in', () => {
     const s = session();
     mockApi({ ...s.routes, 'POST /api/v1/auth/login': () => { throw new TypeError('offline'); } });
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Log in to your studio' });
+    await screen.findByRole('heading', { name: 'Log in to PickSnap' });
     fillLogin();
     expect((await screen.findByRole('alert')).textContent).toContain('Check your connection');
   });
@@ -75,13 +75,13 @@ describe('logging in', () => {
     const s = session(owner);
     mockApi({ ...s.routes, ...events });
     renderApp('/login');
-    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
   });
 
   it('shows how to contact PickSnap on the login page', async () => {
     mockApi(session().routes);
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Log in to your studio' });
+    await screen.findByRole('heading', { name: 'Log in to PickSnap' });
     expect(screen.getByRole('link', { name: 'contact@picksnap.in' }).getAttribute('href')).toBe('mailto:contact@picksnap.in');
   });
 
@@ -131,7 +131,7 @@ describe('signing up', () => {
     typeInto('Password', 'a-strong-pass-91');
     typeInto('Retype password', 'a-strong-pass-91');
     press('Create account');
-    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/auth/signup')[0].body).toEqual({
       studio_name: 'Lens and Light', full_name: 'Owner One', email: 'owner@lens.test', phone: '98765 43210', pincode: '600028',
       password: 'a-strong-pass-91', password_confirm: 'a-strong-pass-91',
@@ -188,7 +188,7 @@ describe('password links', () => {
     typeInto('New password', 'another-strong-pass-42');
     typeInto('Retype new password', 'another-strong-pass-42');
     press('Save password');
-    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/auth/password-set')[0].body).toEqual({
       uid: 'abc', token: 'xyz', password: 'another-strong-pass-42', password_confirm: 'another-strong-pass-42',
     });
@@ -263,7 +263,7 @@ describe('the studio top bar', () => {
     renderApp('/events');
     await screen.findByRole('heading', { name: 'Events' });
     press('Log out');
-    expect(await screen.findByRole('heading', { name: 'Log in to your studio' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Log in to PickSnap' })).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/auth/logout')).toHaveLength(1);
   });
 
@@ -279,7 +279,7 @@ describe('the studio top bar', () => {
     renderApp('/events');
     await screen.findByText(/platform admin account/);
     press('Log out');
-    expect(await screen.findByRole('heading', { name: 'Log in to your studio' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Log in to PickSnap' })).toBeTruthy();
     expect(callsTo(calls, 'POST', '/api/v1/auth/logout')).toHaveLength(1);
   });
 
@@ -331,11 +331,11 @@ describe('the studio top bar', () => {
 });
 
 describe('unknown addresses', () => {
-  it('show a signed-in studio the way back to its events', async () => {
+  it('show a signed-in studio the way back to Home', async () => {
     mockApi({ ...session(owner).routes, ...events });
     renderApp('/nowhere');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Go to your events' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Go to Home' }));
   });
 
   it('send visitors who are not signed in to the home page, and clients back to the gallery', async () => {

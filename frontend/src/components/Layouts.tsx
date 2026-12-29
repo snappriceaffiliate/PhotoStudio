@@ -5,8 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { homeOf, isVendor } from '../auth/types';
 import { CONTACT_EMAIL, Logo } from './Brand';
 import { usePageEnter } from './motion';
-import showcasePhoto from '../assets/home/couple-lights-800.webp';
-import showcasePhotoLarge from '../assets/home/couple-lights-1400.webp';
+import showcasePhoto from '../assets/home/studio-lights-800.webp';
+import showcasePhotoLarge from '../assets/home/studio-lights-1600.webp';
 
 /** "Contact us" with PickSnap's email, on sign-in pages and under every studio screen. */
 export function ContactUs({ lead = 'Need help?' }: { lead?: string }) {
@@ -19,7 +19,7 @@ export function ContactUs({ lead = 'Need help?' }: { lead?: string }) {
 
 /**
  * Centered card for sign-in, sign-up and password screens. Studio screens pass `showcase` to
- * put a wedding photo beside the form on wide screens; client gallery screens leave it off.
+ * put a photo beside the form on wide screens; client gallery screens leave it off.
  */
 export function AuthLayout({ title, children, footer, showcase = false }:
   { title: string; children: ReactNode; footer?: ReactNode; showcase?: boolean }) {
@@ -39,8 +39,8 @@ export function AuthLayout({ title, children, footer, showcase = false }:
   return (
     <div className="auth-split">
       <aside className="auth-showcase" aria-hidden="true">
-        <img src={showcasePhoto} srcSet={`${showcasePhoto} 800w, ${showcasePhotoLarge} 1400w`} sizes="45vw" alt="" />
-        <p className="auth-quote">Every wedding, shared.<br /><em>Every favourite, picked.</em></p>
+        <img src={showcasePhoto} srcSet={`${showcasePhoto} 800w, ${showcasePhotoLarge} 1600w`} sizes="45vw" alt="" />
+        <p className="auth-quote">One account.<br /><em>Your whole studio.</em><small>Photo Selection, Album Design and Studio Products</small></p>
       </aside>
       {form}
     </div>
@@ -124,12 +124,13 @@ export function StudioLayout() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to={homeOf(user)} className="logo" aria-label={vendor ? 'Products' : 'Events'}><Logo size={30} withName={false} /></Link>
+          <Link to={homeOf(user)} className="logo" aria-label={vendor ? 'Products' : 'Home'}><Logo size={30} withName={false} /></Link>
           <Link to={homeOf(user)} className="studio-name" title={user.studio.name}>
             <span className="studio-kicker" aria-hidden="true">{vendor ? 'Vendor' : 'Studio'}</span>
             <span className="studio-title">{user.studio.name}</span>
           </Link>
           <nav aria-label="Main">
+            {!vendor && <NavLink to="/home" className="nav-home">Home</NavLink>}
             {!vendor && <NavLink to="/events"><NavIcon name="events" />Events</NavLink>}
             {!vendor && <NavLink to="/albums"><NavIcon name="albums" />Albums</NavLink>}
             <NavLink to="/my-products"><NavIcon name="products" />Products</NavLink>

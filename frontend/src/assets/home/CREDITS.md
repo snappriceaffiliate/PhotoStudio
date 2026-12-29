@@ -15,3 +15,6 @@ required; credited here anyway). Resized and compressed to WebP for the website.
 | album-spread | Album page made with PickSnap from bride-red and haldi (see above) | |
 | gear-lineup | see source page | https://unsplash.com/photos/several-cameras-and-lenses-arranged-in-a-line-zuifxKrrc90 (Unsplash License) |
 | studio-lights | see source page | https://unsplash.com/photos/camera-studio-set-up-aS4Duj2j7r4 (Unsplash License) |
+
+The introduction and how-to videos in `src/assets/video/` use these photos, recordings of the app with
+sample data, an AI voice and AI music made with HeyGen. The site uses 720p copies.

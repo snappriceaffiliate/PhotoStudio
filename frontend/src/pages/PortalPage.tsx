@@ -1,8 +1,9 @@
 /**
  * The general home page at picksnap.in: what PickSnap offers a photo studio. Each service has
- * its own page: Photo Selection (/photo-selection) and Studio Products (/products).
+ * its own page: Photo Selection (/photo-selection), Album Design (/album-design) and
+ * Studio Products (/products).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,6 +12,7 @@ import { api } from '../api/client';
 import { whenMotionAllowed } from '../components/motion';
 import type { ListingPage, ListingSummary } from '../market/listing';
 import { ProductCard, PublicShell } from '../market/parts';
+import { IntroVideo, type Service } from '../components/ServiceVideos';
 import { usePageTitle } from '../components/usePageTitle';
 import couple800 from '../assets/home/couple-garland-800.webp';
 import couple1400 from '../assets/home/couple-garland-1400.webp';
@@ -23,6 +25,44 @@ import lights1600 from '../assets/home/studio-lights-1600.webp';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
+const OFFERS: { service: Service; to: string; name: string; title: ReactNode; lead: string; points: [string, string][] }[] = [
+  {
+    service: 'photo', to: '/photo-selection', name: 'Photo Selection',
+    title: <>Photo Selection. <span className="accent">The couple picks, you get the list.</span></>,
+    lead: 'Turn a wedding folder into a private gallery, and stop waiting weeks for a list of file names.',
+    points: [
+      ['Upload the whole wedding', 'JPEG or RAW. Only light copies are uploaded, and your originals stay on your computer.'],
+      ['Share it on WhatsApp', 'Your client gets their own login and opens the gallery on any phone. There is no app to install.'],
+      ['Let the family help', 'Up to 10 relatives can choose too, each with their own login. You see who picked what.'],
+      ['Copy the chosen files in one go', 'The selected originals, with their RAW files, are copied into a new folder, ready to edit.'],
+      ['Keep it private, in your look', 'Add a watermark, turn access off any time, and show your own logo and colours on the Studio and Pro plans.'],
+    ],
+  },
+  {
+    service: 'album', to: '/album-design', name: 'Album Design',
+    title: <>Album Design. <span className="accent">Pages that fill themselves.</span></>,
+    lead: 'Go from the selected photos to print files in one place, whether your client chose here or somewhere else.',
+    points: [
+      ['Start from an event or a folder', 'Use the photos your client picked in PickSnap, or any folder of selected photos.'],
+      ['Ready templates, or your own PSD', 'Pick a style and the photos are placed for you. Add your 12 × 36 inch PSD pages and use them again for every wedding.'],
+      ['One light for the whole album', 'Apply a preset to a photo, a page or every page, and save the looks your studio is known for.'],
+      ['A full photo editor in the browser', 'Open any page with layers, masks and the tools you know, then save it back to the album.'],
+      ['Approval, then print files', 'Your client turns the pages on their phone and approves or asks for changes. You get a 300 DPI file for each page.'],
+    ],
+  },
+  {
+    service: 'products', to: '/products', name: 'Studio Products',
+    title: <>Studio Products. <span className="accent">Buy it, or rent it for the day.</span></>,
+    lead: 'A marketplace for photo studios, with equipment from other studios and from shops.',
+    points: [
+      ['Cameras, lenses, lights and drones', 'Search by name, or filter by category and city to find what is near you.'],
+      ['To buy or to rent', 'See the price and the day rate together, so you can decide what makes sense for one wedding.'],
+      ['Know what you are getting', 'Photos, condition, city and seller are on every product, and we check each one before it is shown.'],
+      ['Deal directly', 'Send an enquiry and continue on WhatsApp. You agree the price, payment and handover with the seller.'],
+    ],
+  },
+];
+
 const SELL_STEPS = [
   { title: 'Add your product', text: 'Photos, a price or a day rate, and your city. It takes a few minutes from your phone.' },
   { title: 'We check it', text: 'Every product is approved before buyers see it, so the listings stay genuine.' },
@@ -30,7 +70,7 @@ const SELL_STEPS = [
 ];
 
 export function PortalPage() {
-  usePageTitle('PickSnap: photo selection and studio products for photo studios');
+  usePageTitle('PickSnap: photo selection, album design and products for photo studios');
   const root = useRef<HTMLDivElement>(null);
   const [latest, setLatest] = useState<ListingSummary[]>([]);
   useEffect(() => {
@@ -88,6 +128,27 @@ export function PortalPage() {
                 </div>
               </li>
             </ul>
+          </div>
+        </section>
+
+        <section className="home-section" aria-label="More about each service">
+          <div className="home-wrap offer-list">
+            {OFFERS.map(({ service, to, name, title, lead, points }) => (
+              <article key={service} className="offer-block reveal">
+                <div className="offer-media reveal-item"><IntroVideo service={service} /></div>
+                <div>
+                  <h2 className="section-title reveal-item">{title}</h2>
+                  <p className="section-lead reveal-item">{lead}</p>
+                  <ul className="offer-points">
+                    {points.map(([head, text]) => <li key={head} className="reveal-item"><h3>{head}</h3><p>{text}</p></li>)}
+                  </ul>
+                  <p className="offer-links reveal-item">
+                    <Link to={to} className="button">{service === 'products' ? 'Browse products' : `See ${name}`}</Link>
+                    <Link to={`${to}#watch`}>Watch how to use {name}</Link>
+                  </p>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 

@@ -11,6 +11,7 @@ import { useGSAP } from '@gsap/react';
 import { api } from '../api/client';
 import { CONTACT_EMAIL, HeartIcon, Logo } from '../components/Brand';
 import { whenMotionAllowed } from '../components/motion';
+import { ServiceVideos } from '../components/ServiceVideos';
 import { usePageTitle } from '../components/usePageTitle';
 import brideRed800 from '../assets/home/bride-red-800.webp';
 import brideRed1400 from '../assets/home/bride-red-1400.webp';
@@ -102,6 +103,9 @@ function usePlans() {
   return data;
 }
 
+/** Logging in from this page opens Photo Selection. */
+const EVENTS_NEXT = { from: '/events' };
+
 export function HomePage() {
   usePageTitle('PickSnap: client photo selection for wedding studios');
   const root = useRef<HTMLDivElement>(null);
@@ -162,12 +166,13 @@ export function HomePage() {
           <Link to="/" className="home-logo" aria-label="PickSnap home"><Logo size={28} onDark /></Link>
           <nav aria-label="Home page">
             <a href="#how">How it works</a>
+            <a href="#watch">Videos</a>
             <a href="#pricing">Pricing</a>
             <a href="#faq">Questions</a>
           </nav>
           <div className="home-nav-actions">
-            <Link to="/login" className="home-login">Log in</Link>
-            <Link to="/signup" className="button light">Start free trial</Link>
+            <Link to="/login" state={EVENTS_NEXT} className="home-login">Log in</Link>
+            <Link to="/signup" state={EVENTS_NEXT} className="button light">Start free trial</Link>
           </div>
         </div>
       </header>
@@ -187,7 +192,7 @@ export function HomePage() {
                 They and their family heart the photos they love; you get the final list, ready to edit.
               </p>
               <div className="hero-ctas">
-                <Link to="/signup" className="button light big">Start your {trialDays}-day free trial</Link>
+                <Link to="/signup" state={EVENTS_NEXT} className="button light big">Start your {trialDays}-day free trial</Link>
                 <a href="#how" className="button ghost big">See how it works</a>
               </div>
               <p className="hero-note">No card needed for the trial.</p>
@@ -221,6 +226,8 @@ export function HomePage() {
             </ol>
           </div>
         </section>
+
+        <ServiceVideos service="photo">See it <span className="accent">in under a minute.</span></ServiceVideos>
 
         <section className="strip" aria-label="Moments couples pick from">
           <figure className="strip-photo tall">
@@ -277,7 +284,7 @@ export function HomePage() {
                       <li>{p.max_staff} {p.max_staff === 1 ? 'person' : 'people'} in your studio</li>
                       <li>{p.custom_theme ? 'Your own logo and colours in galleries' : 'The standard PickSnap gallery'}</li>
                     </ul>
-                    <Link to="/signup" className={p.code === best ? 'button light wide-button' : 'button wide-button'}>
+                    <Link to="/signup" state={EVENTS_NEXT} className={p.code === best ? 'button light wide-button' : 'button wide-button'}>
                       Start free trial
                     </Link>
                   </li>
@@ -285,7 +292,7 @@ export function HomePage() {
               </ul>
             ) : (
               <p className="section-lead center">
-                <Link to="/signup">Create a studio account</Link> to see the plans and start your free trial.
+                <Link to="/signup" state={EVENTS_NEXT}>Create a studio account</Link> to see the plans and start your free trial.
               </p>
             )}
           </div>
@@ -312,7 +319,7 @@ export function HomePage() {
             <h2 id="closing-title" className="section-title on-dark">
               Your next wedding, <span className="accent">picked in days, not weeks.</span>
             </h2>
-            <Link to="/signup" className="button light big">Start your {trialDays}-day free trial</Link>
+            <Link to="/signup" state={EVENTS_NEXT} className="button light big">Start your {trialDays}-day free trial</Link>
           </div>
         </section>
       </main>
@@ -322,8 +329,8 @@ export function HomePage() {
           <Logo size={24} onDark animate={false} />
           <p>Questions? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
           <nav aria-label="Account">
-            <Link to="/login">Log in</Link>
-            <Link to="/signup">Create a studio account</Link>
+            <Link to="/login" state={EVENTS_NEXT}>Log in</Link>
+            <Link to="/signup" state={EVENTS_NEXT}>Create a studio account</Link>
           </nav>
           <p className="footer-small">© {new Date().getFullYear()} PickSnap. Wedding photos on this page are from Unsplash and Pexels.</p>
         </div>

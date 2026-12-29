@@ -1,8 +1,8 @@
 /** Pieces shared by the general home page and the Studio Products screens. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
-import { homeOf } from '../auth/types';
+import { afterLogin, homeOf } from '../auth/types';
 import type { FieldErrors } from '../api/client';
 import { CONTACT_EMAIL, Logo, PhotosIcon } from '../components/Brand';
 import { conditionLabel, rupees, type ListingSummary } from './listing';
@@ -11,6 +11,7 @@ import './market.css';
 /** Header and footer of the public pages that cover all of PickSnap. */
 export function PublicShell({ children, overHero = false }: { children: ReactNode; overHero?: boolean }) {
   const { user, loading } = useAuth();
+  const next = afterLogin(useLocation().pathname);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -36,8 +37,8 @@ export function PublicShell({ children, overHero = false }: { children: ReactNod
             {!loading && (user
               ? <Link to={homeOf(user)} className="button light">My account</Link>
               : <>
-                  <Link to="/login" className="home-login">Log in</Link>
-                  <Link to="/signup" className="button light">Create account</Link>
+                  <Link to="/login" state={next} className="home-login">Log in</Link>
+                  <Link to="/signup" state={next} className="button light">Create account</Link>
                 </>)}
           </div>
         </div>

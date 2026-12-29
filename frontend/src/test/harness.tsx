@@ -61,6 +61,7 @@ configure({ asyncUtilTimeout: 4000 });
 
 export function installBrowserMocks() {
   beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
     // No media query matches, so GSAP motion (which waits for "motion allowed") stays off.
     window.matchMedia = vi.fn((query: string) => ({
@@ -131,6 +132,7 @@ export function session(user: unknown = null) {
         state.user = null;
         return reply(204);
       },
+      'GET /api/v1/studio/home': { events: {}, albums: {}, products: {}, enquiries_this_week: 0 },
     } as Record<string, Handler>,
   };
 }

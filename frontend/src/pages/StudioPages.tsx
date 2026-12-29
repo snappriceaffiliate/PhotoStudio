@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Field, FormMessage, useSubmit } from '../components/Form';
@@ -54,6 +54,9 @@ export function EventsPage() {
   const confirm = useConfirm();
   const { user } = useAuth();
   const { items, error, reload } = useList<EventItem>('/events');
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const first = params.get('new') === '1'; // from the Get started list on Home
   const [filter, setFilter] = useState('all');
   const [deleteError, setDeleteError] = useState('');
   const [remindersDue, setRemindersDue] = useState(0);
@@ -72,9 +75,9 @@ export function EventsPage() {
     }
   }
   const [form, setForm] = useState({ title: '', event_date: '', selection_limit: '' });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(first);
   const submit = useSubmit(async () => {
-    await api('/events', {
+    const made = await api<EventItem>('/events', {
       method: 'POST',
       body: {
         title: form.title,
@@ -82,6 +85,7 @@ export function EventsPage() {
         selection_limit: form.selection_limit ? Number(form.selection_limit) : null,
       },
     });
+    if (first) return navigate(`/events/${made.id}`); // on to the photos
     setForm({ title: '', event_date: '', selection_limit: '' });
     setOpen(false);
     reload();

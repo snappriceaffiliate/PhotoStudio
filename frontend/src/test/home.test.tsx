@@ -46,10 +46,10 @@ describe('home page', () => {
     expect(screen.getAllByRole('link', { name: 'Log in' })[0].getAttribute('href')).toBe('/login');
   });
 
-  it('sends logged-in studios straight to their events', async () => {
+  it('sends logged-in studios straight to Home', async () => {
     const { routes } = session(owner);
     mockApi({ ...routes, 'GET /api/v1/events': [] });
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
   });
 });

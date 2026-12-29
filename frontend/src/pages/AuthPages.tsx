@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import type { MeResponse } from '../auth/types';
+import { homeOf, isVendor, type MeResponse } from '../auth/types';
 import { Field, FormMessage, useSubmit } from '../components/Form';
 import { AuthLayout } from '../components/Layouts';
 
 export function LoginPage() {
   const { setUser } = useAuth();
+  const { state } = useLocation(); // where to go afterwards; see GuestOnly
   const [form, setForm] = useState({ email: '', password: '' });
   const { busy, error, fields, onSubmit } = useSubmit(async () => {
     setUser((await api<MeResponse>('/auth/login', { method: 'POST', body: form })).user);
   });
   return (
     <AuthLayout showcase
-      title="Log in to your studio"
-      footer={<>New here? <Link to="/signup">Create a studio account</Link></>}
+      title="Log in to PickSnap"
+      footer={<>New here? <Link to="/signup" state={state}>Create a studio account</Link><br />Here to choose your photos? Open the link your studio sent you.</>}
     >
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} />
@@ -33,6 +34,7 @@ export function LoginPage() {
 /** Sign-up for studios, or for vendors who only sell or rent products. */
 export function SignupPage({ vendor = false }: { vendor?: boolean }) {
   const { setUser } = useAuth();
+  const { state } = useLocation();
   const [form, setForm] = useState({
     studio_name: '', full_name: '', email: '', phone: '', pincode: '', password: '', password_confirm: '',
   });
@@ -47,9 +49,9 @@ export function SignupPage({ vendor = false }: { vendor?: boolean }) {
   return (
     <AuthLayout showcase title={vendor ? 'Create your vendor account' : 'Create your studio account'} footer={
       <>
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account? <Link to="/login" state={state}>Log in</Link>
         <br />
-        {vendor ? <>Are you a photo studio? <Link to="/signup">Create a studio account</Link></> : <>Only selling equipment? <Link to="/signup/vendor">Join as a vendor</Link></>}
+        {vendor ? <>Are you a photo studio? <Link to="/signup" state={state}>Create a studio account</Link></> : <>Only selling equipment? <Link to="/signup/vendor" state={state}>Join as a vendor</Link></>}
       </>
     }>
       <form onSubmit={onSubmit} noValidate>
@@ -118,7 +120,7 @@ export function ResetPasswordPage() {
       body: { uid: params.get('uid') ?? '', token: params.get('token') ?? '', password, password_confirm: confirm },
     });
     setUser(me.user);
-    navigate('/events');
+    navigate(homeOf(me.user));
   });
   return (
     <AuthLayout showcase title={invite ? 'Choose a password to join your studio' : 'Choose a new password'}>
@@ -157,7 +159,7 @@ export function VerifyEmailPage() {
       {state === 'checking' && <p>Checking your link…</p>}
       {state === 'done' && <FormMessage success="Your email address is confirmed." />}
       {state === 'failed' && <FormMessage error="This link is invalid or has expired. Log in and send a new link from the banner." />}
-      {state !== 'checking' && <Link className="button" to={user ? '/events' : '/login'}>{user ? 'Go to your events' : 'Log in'}</Link>}
+      {state !== 'checking' && <Link className="button" to={user ? homeOf(user) : '/login'}>{user ? (isVendor(user) ? 'Go to your products' : 'Go to Home') : 'Log in'}</Link>}
     </AuthLayout>
   );
 }

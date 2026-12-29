@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
+import { isVendor } from '../auth/types';
+import { GetStarted, vendorSteps, type VendorStart } from '../components/GetStarted';
 import { PhotosIcon } from '../components/Brand';
 import { useConfirm } from '../components/ConfirmDialog';
 import { FormMessage } from '../components/Form';
@@ -18,6 +21,12 @@ const CHIP: Record<ListingStatus, string> = {
 export function MyProductsPage() {
   const [params, setParams] = useSearchParams();
   const showEnquiries = params.get('tab') === 'enquiries';
+  const vendor = isVendor(useAuth().user);
+  const [start, setStart] = useState<VendorStart | null>(null);
+  // Vendors have no Home, so their first steps are shown here.
+  useEffect(() => {
+    if (vendor) api<{ start: VendorStart | null }>('/studio/home').then((r) => setStart(r.start)).catch(() => undefined);
+  }, [vendor]);
   return (
     <>
       <div className="page-header">
@@ -27,16 +36,18 @@ export function MyProductsPage() {
           <Link className="button" to="/my-products/new">Add product</Link>
         </div>
       </div>
+      {start && !showEnquiries && <GetStarted steps={vendorSteps(start)} watch="/products" onHide={() => setStart(null)} />}
       <div className="tabs filter-tabs" role="tablist" aria-label="Products">
         <button role="tab" aria-selected={!showEnquiries} className={showEnquiries ? 'tab' : 'tab active'} onClick={() => setParams({}, { replace: true })}>My products</button>
         <button role="tab" aria-selected={showEnquiries} className={showEnquiries ? 'tab active' : 'tab'} onClick={() => setParams({ tab: 'enquiries' }, { replace: true })}>Enquiries</button>
       </div>
-      {showEnquiries ? <Enquiries /> : <Listings />}
+      {showEnquiries ? <Enquiries /> : <Listings guided={!!start} />}
     </>
   );
 }
 
-function Listings() {
+/** `guided`: the Get started list above already says how to begin. */
+function Listings({ guided }: { guided: boolean }) {
   const confirm = useConfirm();
   const location = useLocation();
   const [items, setItems] = useState<MyListing[] | null>(null);
@@ -80,7 +91,7 @@ function Listings() {
     <>
       <FormMessage error={error} success={error ? undefined : saved} />
       {!items && !error && <SkeletonRows label="Loading your products…" />}
-      {items?.length === 0 && (
+      {items?.length === 0 && !guided && (
         <div className="empty">
           <PhotosIcon />
           <h2>List your first product</h2>

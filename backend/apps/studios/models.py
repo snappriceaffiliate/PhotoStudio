@@ -31,6 +31,9 @@ class Studio(TimestampedModel):
     pincode = models.CharField(max_length=6, blank=True)
     website = models.URLField(max_length=200, blank=True)
     instagram = models.CharField(max_length=30, blank=True, help_text="Handle without the @.")
+    start_hidden = models.BooleanField(
+        "Get started list hidden", default=False, help_text="The owner closed the list on Home."
+    )
 
     class Meta:
         ordering = ["name"]

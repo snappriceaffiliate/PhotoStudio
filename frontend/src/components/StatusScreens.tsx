@@ -54,7 +54,7 @@ export function NotFoundPage() {
   const home = inGallery
     ? { to: '/gallery', label: 'Back to the gallery' }
     : user
-      ? { to: homeOf(user), label: isVendor(user) ? 'Go to your products' : 'Go to your events' }
+      ? { to: homeOf(user), label: isVendor(user) ? 'Go to your products' : 'Go to Home' }
       : { to: '/', label: 'Go to the home page' };
   return (
     <StatusScreen
