@@ -139,25 +139,40 @@ export function keepKeyboard(win: EditorWindow): void {
 }
 
 /** Uses File > Open and answers its file picker. (A file dropped on the canvas is opened, but
- * PhotoCraft 0.24.6 then also places a flat copy of it on top.) */
-export async function openInEditor(win: EditorWindow, file: Blob, name: string): Promise<void> {
+ * PhotoCraft 0.24.6 then also places a flat copy of it on top.) Resolves once the page is on screen. */
+export async function openInEditor(win: EditorWindow, file: Blob, name: string, wait = 30_000): Promise<void> {
   const click = win.HTMLInputElement.prototype.click;
+  const read = win.FileReader.prototype.readAsArrayBuffer;
+  let again: ReturnType<typeof setInterval> | undefined, timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('The photo editor did not open the page. Close it and try again.')), 15_000);
+      timer = setTimeout(() => reject(new Error('The photo editor did not open the page. Try again.')), wait);
+      let answered = false;
+      win.FileReader.prototype.readAsArrayBuffer = function (this: FileReader, blob: Blob) {
+        this.addEventListener('load', () => resolve(), { once: true });
+        read.call(this, blob);
+      };
       win.HTMLInputElement.prototype.click = function (this: HTMLInputElement) {
         if (this.type !== 'file') { click.call(this); return; }
-        clearTimeout(timer);
+        if (answered) return;
+        answered = true;
+        clearInterval(again);
         const transfer = new win.DataTransfer();
         transfer.items.add(new win.File([file], name, { type: file.type }));
         this.files = transfer.files;
         this.dispatchEvent(new win.Event('change', { bubbles: true }));
-        resolve();
       };
+      // An editor that is still busy starting can miss the shortcut.
       press(win, 'o');
+      again = setInterval(() => press(win, 'o'), 2_000);
     });
+    // The document is read and drawn in the next few frames; before that its start screen shows.
+    for (let i = 0; i < 12; i++) await new Promise((r) => win.requestAnimationFrame(r));
   } finally {
+    clearInterval(again);
+    clearTimeout(timer);
     win.HTMLInputElement.prototype.click = click; // the editor's own File > Open works as usual
+    win.FileReader.prototype.readAsArrayBuffer = read;
   }
 }
 

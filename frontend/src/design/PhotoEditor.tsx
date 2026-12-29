@@ -6,17 +6,26 @@ import { catchSaves, editorReady, EDITOR_URL, keepKeyboard, openInEditor, pressS
 interface Props {
   title: string;
   /** Makes the document to open. */
-  prepare: () => Promise<Blob>;
+  prepare: (onProgress: (text: string) => void) => Promise<Blob>;
   /** Puts the saved document into the album. */
   onSave: (psd: Blob) => Promise<void>;
   onClose: () => void;
 }
 
-export function PhotoEditor({ title, prepare, onSave, onClose }: Props) {
+/** Trying again starts the editor afresh. */
+export function PhotoEditor(props: Props) {
+  const [attempt, setAttempt] = useState(0);
+  return <Editor key={attempt} {...props} onRetry={() => setAttempt((n) => n + 1)} />;
+}
+
+function Editor({ title, prepare, onSave, onClose, onRetry }: Props & { onRetry: () => void }) {
   const confirm = useConfirm();
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<'starting' | 'open' | 'saving' | 'saved' | 'failed'>('starting');
   const [error, setError] = useState('');
+  // PhotoCraft's own start screen asks for a file, so it stays covered until the page is open.
+  const [covered, setCovered] = useState(true);
+  const [doing, setDoing] = useState('');
   const work = useRef({ prepare, onSave });
   useEffect(() => { work.current = { prepare, onSave }; });
   const name = `${title}.psd`;
@@ -29,7 +38,7 @@ export function PhotoEditor({ title, prepare, onSave, onClose }: Props) {
       setError(err instanceof Error ? err.message : 'The photo editor could not open this page.');
     };
     async function start() {
-      const document = work.current.prepare();
+      const document = work.current.prepare((text) => { if (current) setDoing(text); });
       document.catch(() => undefined);
       const element = frame.current;
       if (!element) return;
@@ -41,6 +50,7 @@ export function PhotoEditor({ title, prepare, onSave, onClose }: Props) {
       await editorReady(win);
       const file = await document;
       if (!current) return;
+      setDoing('Opening it in the photo editor…');
       let saving = Promise.resolve();
       keepKeyboard(win);
       // Anything done after a save may be a new change, so closing asks again.
@@ -66,11 +76,13 @@ export function PhotoEditor({ title, prepare, onSave, onClose }: Props) {
       await openInEditor(win, file, name);
       if (!current) return;
       setState('open');
-      frame.current?.focus();
+      setCovered(false);
     }
     start().catch(failed);
     return () => { current = false; };
   }, [name]);
+
+  useEffect(() => { if (!covered) frame.current?.focus(); }, [covered]);
 
   async function close() {
     if (state === 'saving') return;
@@ -90,14 +102,26 @@ export function PhotoEditor({ title, prepare, onSave, onClose }: Props) {
           {state === 'open' && 'Press Ctrl+S or ⌘S to save to the album'}
           {state === 'saving' && 'Saving to the album…'}
           {state === 'saved' && 'Saved to the album'}
-          {state === 'failed' && error}
+          {state === 'failed' && !covered && error}
         </span>
-        <button className="gold" disabled={state === 'starting' || state === 'saving'}
+        <button className="gold" disabled={covered || state === 'saving'}
           onClick={() => { const win = frame.current?.contentWindow as (Window & typeof globalThis) | null; if (win) pressSave(win); }}>
           Save to album
         </button>
       </div>
-      <iframe ref={frame} src={EDITOR_URL} title="PhotoCraft photo editor" />
+      <div className="photo-editor-stage">
+        <iframe ref={frame} src={EDITOR_URL} title="PhotoCraft photo editor" inert={covered} />
+        {covered && (
+          <div className="photo-editor-cover">
+            {state === 'failed' ? (
+              <>
+                <p role="alert"><strong>{title} could not be opened.</strong> {error}</p>
+                <div><button className="gold" onClick={onRetry}>Try again</button> <button className="ghost" onClick={onClose}>Back to album</button></div>
+              </>
+            ) : <><span className="photo-editor-wait" aria-hidden="true" /><p>{doing || 'Starting the photo editor…'}</p></>}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

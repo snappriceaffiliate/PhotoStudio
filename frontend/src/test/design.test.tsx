@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Album Design: starting an album, laying it out, sharing it, and the client's answer. */
 import axe from 'axe-core';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { history } from '../design/AlbumEditorPage';
 import { albumMessage } from '../design/FinishPanel';
@@ -9,6 +9,8 @@ import { printProblems } from '../design/finish';
 import { templateFrom } from '../design/LayoutPanel';
 import { LOOKS, NEUTRAL } from '../design/look';
 import { catchSaves, openInEditor } from '../design/photocraft';
+import { ConfirmProvider } from '../components/ConfirmDialog';
+import { PhotoEditor } from '../design/PhotoEditor';
 import { matchOriginals, PhotoStore } from '../design/photos';
 import { moved } from '../design/Spread';
 import { TEMPLATES } from '../design/templates';
@@ -182,6 +184,30 @@ describe('rules behind the workspace', () => {
     expect(albumMessage('Priya', 'https://x/album/1', 'Lens')).toContain('*Priya* is ready to view');
   });
 
+  it('covers the start screen of the photo editor, and offers another try when the page cannot be prepared', async () => {
+    const prepare = vi.fn(async (onProgress: (text: string) => void): Promise<Blob> => { onProgress('Loading photo 1 of 2…'); throw new Error('A photo could not be loaded.'); });
+    const onClose = vi.fn();
+    render(<ConfirmProvider><PhotoEditor title="Page 1" prepare={prepare} onSave={async () => undefined} onClose={onClose} /></ConfirmProvider>);
+    const start = () => {
+      const frame = screen.getByTitle<HTMLIFrameElement>('PhotoCraft photo editor');
+      expect(frame.hasAttribute('inert')).toBe(true);
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save to album' }).disabled).toBe(true);
+      const document = window.document.implementation.createHTMLDocument();
+      document.body.innerHTML = '<canvas id="photocraft_canvas"></canvas>';
+      Object.defineProperty(frame, 'contentWindow', { value: { document } });
+      fireEvent.load(frame);
+    };
+    start();
+    expect(await screen.findByText('Loading photo 1 of 2…')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toBe('Page 1 could not be opened. A photo could not be loaded.');
+    press('Try again');
+    start();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(prepare).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getAllByRole('button', { name: /Back to album/ }).at(-1)!);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('gives the page to the editor and catches only its own save', async () => {
     document.body.innerHTML = '<canvas id="photocraft_canvas"></canvas>';
     const transfer = { files: 'the file', items: { add: vi.fn() } };
@@ -190,10 +216,14 @@ describe('rules behind the workspace', () => {
     const picker = document.createElement('input');
     picker.type = 'file';
     Object.defineProperty(picker, 'files', { set: (v) => chosen.push(v) });
-    picker.addEventListener('change', () => chosen.push('change'));
-    document.getElementById('photocraft_canvas')!.addEventListener('keydown', () => picker.click(), { once: true });
+    picker.addEventListener('change', () => { chosen.push('change'); setTimeout(() => new FileReader().readAsArrayBuffer(new Blob(['psd'])), 50); });
+    // The first shortcut is lost, as in an editor that is still busy. Later ones ask only once.
+    let presses = 0;
+    document.getElementById('photocraft_canvas')!.addEventListener('keydown', () => { if (++presses > 1) { picker.click(); picker.click(); } });
     await openInEditor(window as never, new Blob(['psd']), 'Page 1.psd');
     expect(chosen).toEqual(['the file', 'change']);
+    expect(presses).toBe(2);
+    await expect(openInEditor(window as never, new Blob(['psd']), 'Page 1.psd', 20)).rejects.toThrow('did not open the page');
 
     let n = 0;
     URL.createObjectURL = () => `blob:test/${n++}`;

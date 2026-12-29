@@ -27,6 +27,12 @@
 .album-pages li button:hover { background: var(--d2); }
 .album-pages li button[aria-current] { border-color: var(--gold); color: var(--dt); }
 .album-pages canvas, .template canvas { display: block; width: 100%; height: auto; border-radius: 3px; background: var(--d2); }
+:is(.album-pages, .psd-body nav) li { position: relative; }
+:is(.album-pages, .psd-body nav) li[draggable='true'] button { cursor: grab; }
+[data-drag='held'] { opacity: 0.4; }
+:is([data-drag='before'], [data-drag='after'])::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--gold); }
+[data-drag='before']::before { top: -6px; }
+[data-drag='after']::before { bottom: -6px; }
 .album-page-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid #000; }
 
 .album-app main.album-stage { width: auto; max-width: none; margin: 0; padding: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -105,7 +111,7 @@
 .picker-head select { background: var(--d2); color: var(--dt); border: 1px solid var(--d3); border-radius: 8px; padding: 8px 10px; }
 .template-picker ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
 .template-picker li { position: relative; }
-.template-picker li > .ghost { position: absolute; right: 12px; bottom: 12px; }
+.template-picker > ul > li > .ghost { position: absolute; right: 12px; bottom: 12px; }
 .album-app .template { width: 100%; display: grid; gap: 8px; padding: 12px; border: 2px solid var(--d2); border-radius: 14px; background: var(--d1); color: var(--dt); text-align: left; box-shadow: none; cursor: pointer; font-size: 14px; font-weight: 400; }
 .album-app .template:hover, .album-app .template:focus-visible { border-color: var(--gold); background: var(--d1); }
 .template strong { font-size: 17px; margin-top: 4px; }
@@ -115,7 +121,13 @@
 .photo-editor-bar { display: flex; align-items: center; gap: 14px; padding: 6px 12px; background: #161514; }
 .photo-editor-bar [role='status'] { margin-left: auto; color: var(--dm); }
 .photo-editor-bar .bad-text { color: #ffb4a8; }
-.photo-editor iframe { flex: 1; width: 100%; border: 0; }
+.photo-editor-stage { position: relative; flex: 1; min-height: 0; }
+.photo-editor iframe { display: block; width: 100%; height: 100%; border: 0; }
+.photo-editor-cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: #262626; text-align: center; font-size: 15px; }
+.photo-editor-cover p { margin: 0; max-width: 460px; line-height: 1.5; }
+.photo-editor-wait { width: 34px; height: 34px; border: 3px solid var(--d3); border-top-color: var(--gold); border-radius: 50%; animation: photo-editor-wait 0.9s linear infinite; }
+@keyframes photo-editor-wait { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .photo-editor-wait { animation-duration: 4s; } }
 
 .psd-check .picker-head { align-items: center; }
 .psd-save { display: flex; gap: 8px; margin-left: auto; }
@@ -125,9 +137,12 @@
 .template-picker ul.psd-problems { display: block; margin: 0 0 14px; padding: 10px 14px 10px 30px; border: 1px solid #a3553f; border-radius: 8px; font-size: 13px; }
 .psd-problems li { list-style: disc; }
 .psd-body { display: grid; grid-template-columns: 190px minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
-.psd-body nav { display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow-y: auto; }
-.album-app .psd-body nav button { display: block; width: 100%; text-align: left; overflow-wrap: anywhere; }
-.album-app .psd-body nav button[aria-current] { border-color: #c9a88f; }
+.psd-body nav { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 190px); min-height: 0; }
+.template-picker .psd-body nav ol { list-style: none; margin: 0; padding: 6px 4px 6px 0; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
+.psd-body nav canvas { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 3px; }
+.psd-body nav .album-page-tools { border: 0; padding: 4px 0 0; }
+.album-app .psd-body nav li button { display: block; width: 100%; padding: 6px; text-align: left; overflow-wrap: anywhere; }
+.album-app .psd-body nav li button[aria-current] { border-color: #c9a88f; }
 .psd-body nav small { display: block; color: var(--dm); }
 .psd-side { display: flex; flex-direction: column; gap: 12px; }
 .psd-side fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }

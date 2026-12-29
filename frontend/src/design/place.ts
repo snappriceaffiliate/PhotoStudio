@@ -92,30 +92,35 @@ function layOut(photos: AlbumPhoto[], template: TemplateData, look: Look | ((p: 
   return pages;
 }
 
-/** Uses every designed page before any is used again. The photos stay in order; the next page is
- * the unused one whose frames crop the next photos least, with earlier pages preferred. */
-function eachPageOnce(photos: AlbumPhoto[], { layouts, style }: TemplateData, look: Look | ((p: AlbumPhoto) => Look)): AlbumPage[] {
-  const aspects = photos.map(photoAspect), used = layouts.map(() => 0);
-  const least = Math.min(...layouts.map((l) => l.slots.length));
+/** Photo 1 goes in frame 1, and so on. Only a photo that would lose almost half of itself, such as a
+ * tall one in a wide frame, trades places with another on the page when that helps both. */
+function fillInOrder(photos: AlbumPhoto[], slots: Slot[], look: Look | ((p: AlbumPhoto) => Look)): PlacedPhoto[] {
+  const order = photos.map((_, i) => i), frames = slots.map(slotAspect);
+  const loss = (photo: number, frame: number) => cropLoss(photoAspect(photos[photo]), frames[frame]);
+  order.forEach((_, i) => {
+    if (loss(order[i], i) < 0.45) return;
+    let best = -1, gain = 0.3;
+    order.forEach((_, j) => {
+      const saved = loss(order[i], i) + loss(order[j], j) - loss(order[j], i) - loss(order[i], j) - Math.abs(i - j) * 0.001;
+      if (j !== i && saved > gain) { gain = saved; best = j; }
+    });
+    if (best >= 0) [order[i], order[best]] = [order[best], order[i]];
+  });
+  return order.map((i) => placePhoto(photos[i], typeof look === 'function' ? look(photos[i]) : look));
+}
+
+/** The designed pages in the studio's order, from the first again when there are more photos. */
+function designedPages(photos: AlbumPhoto[], { layouts, style }: TemplateData, look: Look | ((p: AlbumPhoto) => Look)): AlbumPage[] {
   const pages: AlbumPage[] = [];
   for (let start = 0; start < photos.length;) {
     const left = photos.length - start;
-    const fits = layouts.map((_, i) => i).filter((i) => layouts[i].slots.length <= left);
-    // Fewer photos than any page holds: the smallest page keeps empty frames.
-    const open = fits.length ? fits : layouts.map((_, i) => i).filter((i) => layouts[i].slots.length === least);
-    const fewest = Math.min(...open.map((i) => used[i]));
-    let best = -1, lowest = Infinity;
-    open.filter((i) => used[i] === fewest).forEach((i, place) => {
-      const { slots } = layouts[i];
-      const part = aspects.slice(start, start + slots.length), rest = left - slots.length;
-      const crop = fits.length ? matchFrames(part, slots).reduce((sum, p, f) => sum + cropLoss(part[p], slotAspect(slots[f])), 0) / slots.length : 0;
-      const cost = crop + place * 0.02 + (rest > 0 && rest < least ? 0.5 : 0);
-      if (cost < lowest) { lowest = cost; best = i; }
-    });
-    const { slots, art } = layouts[best];
-    const part = photos.slice(start, start + slots.length);
-    pages.push({ id: newPageId(), slots, art, photos: fill(part, slots.slice(0, part.length), look), style });
-    used[best]++;
+    let layout = layouts[pages.length % layouts.length];
+    // Repeated pages: the last one is the page that fits what is left.
+    if (pages.length >= layouts.length && layout.slots.length > left) {
+      layout = layouts.filter((l) => l.slots.length >= left).reduce((a, b) => (b.slots.length < a.slots.length ? b : a));
+    }
+    const { slots, art } = layout;
+    pages.push({ id: newPageId(), slots, art, photos: fillInOrder(photos.slice(start, start + slots.length), slots, look), style });
     start += slots.length;
   }
   return pages;
@@ -125,7 +130,7 @@ function eachPageOnce(photos: AlbumPhoto[], { layouts, style }: TemplateData, lo
  * that still do not fit are left for the studio to place. */
 export function autoPlace(photos: AlbumPhoto[], template: TemplateData, look: Look | ((p: AlbumPhoto) => Look), perPage = 3): AlbumPage[] {
   // A PSD template is a set of designed pages, not a choice of layouts.
-  if (template.layouts.some((l) => l.art?.length)) return eachPageOnce(photos, template, look).slice(0, MAX_PAGES);
+  if (template.layouts.some((l) => l.art?.length)) return designedPages(photos, template, look).slice(0, MAX_PAGES);
   let pages = layOut(photos, template, look, perPage);
   const most = Math.max(0, ...template.layouts.map((l) => l.slots.length));
   for (let more = perPage + 1; pages.length > MAX_PAGES && more <= most + 2; more++) pages = layOut(photos, template, look, more);

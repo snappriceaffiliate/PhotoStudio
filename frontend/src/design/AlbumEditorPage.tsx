@@ -18,6 +18,7 @@ import { PhotoEditor } from './PhotoEditor';
 import { PhotoStore, picture } from './photos';
 import { autoPlace, newPageId, placePhoto } from './place';
 import { artId, artOf, type Picture } from './render';
+import { reorder, useSort } from './sort';
 import { PageThumb, Spread } from './Spread';
 import { TemplatePicker } from './TemplatePicker';
 import { EDIT_WIDTH, MAX_PAGES, SHEET, type AlbumPage, type Design, type LookPreset, type PlacedPhoto, type Template } from './types';
@@ -216,13 +217,11 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
     go(index + 1);
     setAt(index + 1);
   }
-  function movePage(by: number) {
-    const next = [...pages];
-    const [moved] = next.splice(index, 1);
-    next.splice(index + by, 0, moved);
-    setPages(next);
-    setAt(index + by);
+  function movePage(from: number, to: number) {
+    setPages(reorder(pages, from, to));
+    go(to);
   }
+  const drag = useSort(movePage);
 
   /* ---- The photo editor ---- */
   const editedPicture = useCallback((p: AlbumPage): Picture | undefined => {
@@ -237,7 +236,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
   }, [design]);
 
   /** The page at good print size if every original is connected, otherwise at the size the online copies support. */
-  async function prepareDocument(): Promise<Blob> {
+  async function prepareDocument(onProgress: (text: string) => void): Promise<Blob> {
     const current = page!;
     if (current.edited) {
       const layers = await keptLayers(current.edited.name);
@@ -247,7 +246,11 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
       return new Blob([writePsd({ width: flat.width, height: flat.height, canvas: flat, children: [{ name: 'Edited page', canvas: flat }] }, { noBackground: true })]);
     }
     const pictures = new Map<string, Picture>();
-    for (const { id: photo } of current.photos) pictures.set(photo, await store.load(photo, 'best'));
+    for (const [i, { id: photo }] of current.photos.entries()) {
+      onProgress(`Loading photo ${i + 1} of ${current.photos.length}…`);
+      pictures.set(photo, await store.load(photo, 'best'));
+    }
+    onProgress('Putting the page together…');
     for (const name of artOf(current)) pictures.set(artId(name), await store.load(artId(name), 'best'));
     const width = current.photos.length && current.photos.every((p) => store.originals.has(p.id)) ? EDIT_WIDTH : SHEET.width * 150;
     return pageToPsd(current, width, (x) => pictures.get(x), (x) => design!.photos.find((p) => p.id === x)?.filename ?? 'Photo');
@@ -309,7 +312,7 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
         <nav className="album-pages" aria-label="Pages">
           <ol>
             {pages.map((p, i) => (
-              <li key={p.id}>
+              <li key={p.id} {...drag(i)}>
                 <button aria-current={i === index ? 'page' : undefined} aria-label={`Page ${i + 1}`} onClick={() => go(i)}>
                   <PageThumb page={p} store={store} edited={editedPicture(p)} />
                   <span>{i + 1}{p.edited && ' · edited'}</span>
@@ -320,8 +323,8 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
           {pages.length > 0 && (
             <div className="album-page-tools">
               <button className="ghost" onClick={addPage} disabled={pages.length >= MAX_PAGES}>Add page</button>
-              <button className="ghost" aria-label="Move page up" disabled={index === 0} onClick={() => movePage(-1)}>↑</button>
-              <button className="ghost" aria-label="Move page down" disabled={index >= pages.length - 1} onClick={() => movePage(1)}>↓</button>
+              <button className="ghost" aria-label="Move page up" disabled={index === 0} onClick={() => movePage(index, index - 1)}>↑</button>
+              <button className="ghost" aria-label="Move page down" disabled={index >= pages.length - 1} onClick={() => movePage(index, index + 1)}>↓</button>
               <button className="ghost" aria-label="Delete page" disabled={pages.length < 2} onClick={() => { setPages(pages.filter((_, i) => i !== index)); setSlot(null); }}>Delete</button>
             </div>
           )}

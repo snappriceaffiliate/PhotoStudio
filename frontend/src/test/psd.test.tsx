@@ -8,8 +8,8 @@ import { LOOKS, NEUTRAL } from '../design/look';
 import { PhotoStore } from '../design/photos';
 import { autoPlace, relayout } from '../design/place';
 import type { Built, Choice, Inspection } from '../design/psd/messages';
-import { byName, storePage } from '../design/psd/PsdTemplate';
-import { drawingOrder, findPlaceholders, isHint, looksLikePhoto, photoInGroup, type Leaf } from '../design/psd/rules';
+import { byName, storePage, summary } from '../design/psd/PsdTemplate';
+import { drawingOrder, findPlaceholders, isHint, looksLikePhoto, photoInGroup, readingOrder, type Leaf } from '../design/psd/rules';
 import { backToFront } from '../design/render';
 import type { AlbumPhoto, Layout } from '../design/types';
 import { callsTo, installBrowserMocks, mockApi, owner, press, renderApp, session } from './harness';
@@ -46,6 +46,11 @@ describe('finding placeholders', () => {
     expect(isHint(leaf(2, '', 'text', [700, 100, 900, 200], { text: 'Place photo here' }), hole)).toBe(false);
     expect(isHint(leaf(3, '', 'text', [700, 1500, 900, 200], { text: 'Rahul & Sneha' }), hole)).toBe(false);
   });
+  it('numbers the left page first, then the right one, row by row', () => {
+    const at = (name: string, x: number, y: number) => ({ name, box: { x, y, w: 2000, h: 1000 } });
+    const places = [at('right', 6000, 100), at('low', 300, 2000), at('second', 2600, 80), at('first', 300, 200)];
+    expect(readingOrder(places, SHEET.width).map((p) => p.name)).toEqual(['first', 'second', 'low', 'right']);
+  });
   it('keeps decorations above the photos they cover, and frames below their own photo', () => {
     const leaves = [background, leaf(1, 'frame a', 'shape', [0, 0, 2000, 2000]), leaf(2, 'a', 'shape', [100, 100, 1800, 1800]), leaf(3, 'frame b', 'shape', [1500, 0, 2000, 2000]), leaf(4, 'b', 'shape', [1950, 100, 1500, 1800]), leaf(5, 'flower', 'pixel', [100, 1500, 500, 500])];
     const { slotZ, layerZ } = drawingOrder(leaves, [leaves[4], leaves[2]]);
@@ -60,10 +65,26 @@ const style = { background: '#ffffff', gap: 0, radius: 0, border: 0, border_colo
 
 describe('laying out PSD pages', () => {
   const layouts = [psdPage('a', [0, 0.5], [0.5, 0.5]), psdPage('b', [0, 0.22], [0.3, 0.22]), psdPage('c', [0, 0.5])];
-  it('uses every page once before repeating, and the best fitting one first', () => {
-    const pages = autoPlace([photo(1, true), photo(2, true), photo(3), photo(4), photo(5), photo(6), photo(7), photo(8)], { style, layouts }, NEUTRAL);
-    expect(pages.map((p) => p.art![0].name).slice(0, 3)).toEqual(['b', 'a', 'c']);
-    expect(pages.flatMap((p) => p.photos.map((x) => x.id)).sort()).toEqual(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8']);
+  it('keeps the page order and the photo order, and repeats from the first page', () => {
+    const pages = autoPlace([1, 2, 3, 4, 5, 6, 7, 8].map((n) => photo(n)), { style, layouts }, NEUTRAL);
+    expect(pages.map((p) => p.art![0].name)).toEqual(['a', 'b', 'c', 'a', 'c']);
+    expect(pages.flatMap((p) => p.photos.map((x) => x.id))).toEqual(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8']);
+  });
+  it('fills 20 pages of 15 with 300 photos, in order', () => {
+    const page = (n: number) => psdPage(`p${n}`, ...Array.from({ length: 15 }, (_, i) => [i / 15, 0.5]));
+    const pages = autoPlace(Array.from({ length: 300 }, (_, i) => photo(i + 1)), { style, layouts: Array.from({ length: 20 }, (_, i) => page(i + 1)) }, NEUTRAL);
+    expect(pages.map((p) => p.art![0].name)).toEqual(Array.from({ length: 20 }, (_, i) => `p${i + 1}`));
+    expect(pages.flatMap((p) => p.photos.map((x) => x.id))).toEqual(Array.from({ length: 300 }, (_, i) => `f${i + 1}`));
+  });
+  it('trades places only for a photo that would be badly cropped', () => {
+    const mixed = psdPage('m', [0, 0.5], [0.1, 0.22], [0.5, 0.5], [0.6, 0.5]);
+    const [page] = autoPlace([photo(1, true), photo(2), photo(3), photo(4)], { style, layouts: [mixed] }, NEUTRAL);
+    expect(page.photos.map((p) => p.id)).toEqual(['f2', 'f1', 'f3', 'f4']);
+  });
+  it('says how the photos fit', () => {
+    expect(summary(300, 20, 300)).toBe('300 photo areas on 20 pages, and your album has 300 photos.');
+    expect(summary(4, 1, 9)).toContain('the pages repeat');
+    expect(summary(9, 3, 4)).toContain('not added');
   });
   it('leaves frames empty when too few photos are left', () => {
     const [page] = autoPlace([photo(1)], { style, layouts: [layouts[0]] }, LOOKS[0].data);
@@ -128,14 +149,29 @@ describe('adding a PSD template', () => {
     const dialog = screen.getByRole('dialog');
     await waitFor(() => expect(within(dialog).queryByText(/^Reading/)).toBeNull());
     expect((within(dialog).getByLabelText('Template name') as HTMLInputElement).value).toBe('Royal');
-    expect(within(screen.getByRole('navigation', { name: 'PSD pages' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Royal 2.psd1 photo', 'Royal 10.psd1 photo']);
+    expect(within(screen.getByRole('navigation', { name: 'PSD pages' })).getAllByRole('listitem').map((b) => b.textContent)).toEqual(['Page 1Photo 1Royal 2.psd', 'Page 2Photo 2Royal 10.psd']);
     expect((await axe.run(dialog, { runOnly: ['wcag2a', 'wcag2aa'], rules: { 'color-contrast': { enabled: false } } })).violations.map((v) => v.id)).toEqual([]);
     press('Not a photo area, 2');
     press('Add photo area');
     expect(screen.getByRole('button', { name: 'Remove photo area 3' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Rahul & Sneha'));
-    press('Royal 10.psd1 photo');
+    // The numbers go on from the page before, and follow the order of the pages.
+    press('Page 2Photo 4Royal 10.psd');
+    expect(screen.getByRole('button', { name: 'Photo area 4' })).toBeTruthy();
+    const items = () => within(screen.getByRole('navigation', { name: 'PSD pages' })).getAllByRole('listitem');
+    const dataTransfer = { setData: () => undefined };
+    fireEvent.dragStart(items()[1], { dataTransfer });
+    fireEvent.dragOver(items()[0], { dataTransfer });
+    expect(items()[0].getAttribute('data-drag')).toBe('before');
+    fireEvent.drop(items()[0], { dataTransfer });
+    expect(items().map((b) => b.textContent)).toEqual(['Page 1Photo 1Royal 10.psd', 'Page 2Photos 2 to 4Royal 2.psd']);
+    // An area that is turned off and on again becomes the last on its page.
+    press('Not a photo area, 2');
     press('Photo area 1');
+    expect(screen.getByRole('button', { name: 'Photo area 1' }).style.left).toBe(`${(6000 / 10800) * 100}%`);
+    press('Photo area 1');
+    press('Move page down');
+    expect(items()[1].textContent).toBe('Page 2No photosRoyal 10.psd');
     expect(screen.getByText('1 page has no photo area and will be left out.')).toBeTruthy();
     press('Save template');
     expect(await screen.findByRole('button', { name: 'Use Royal' })).toBeTruthy();

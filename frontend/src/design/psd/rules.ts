@@ -55,6 +55,19 @@ export function findPlaceholders(leaves: Leaf[], sheet: { width: number; height:
   return possible.filter((l) => share(l) < 0.97 || on.has(l.id)).map((l) => ({ id: l.id, box: l.box, on: on.has(l.id) }));
 }
 
+/** The order in which people look at a spread: the left page and then the right one, each row by row. */
+export function readingOrder<T extends { box: Box }>(places: T[], width: number): T[] {
+  const middle = (p: T) => p.box.x + p.box.w / 2;
+  return [places.filter((p) => middle(p) < width / 2), places.filter((p) => middle(p) >= width / 2)].flatMap((side) => {
+    const rows: T[][] = [];
+    for (const p of [...side].sort((a, b) => a.box.y - b.box.y)) {
+      const row = rows.at(-1);
+      if (row && p.box.y < row[0].box.y + row[0].box.h / 2) row.push(p); else rows.push([p]);
+    }
+    return rows.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x));
+  });
+}
+
 /** Text such as "Place photo here", which must not stay on the page. */
 export const isHint = (text: Leaf, holes: Box[]) => HINT.test(text.text ?? '') && holes.some((h) => overlap(h, text.box) > 0.6 * area(text.box));
 
@@ -65,7 +78,7 @@ export const isHint = (text: Leaf, holes: Box[]) => HINT.test(text.text ?? '') &
  */
 export function drawingOrder(leaves: Leaf[], placeholders: { id: number; box: Box }[]): { slotZ: Map<number, number>; layerZ: Map<number, number> } {
   const place = new Map(leaves.map((l, i) => [l.id, i]));
-  const holes = [...placeholders].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
+  const holes = [...placeholders].sort((a, b) => ((place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity)) || 0);
   const slotZ = new Map(holes.map((h, i) => [h.id, (i + 1) * 10]));
   const layerZ = new Map<number, number>();
   leaves.forEach((l, i) => {

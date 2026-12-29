@@ -391,7 +391,7 @@ async function build(psd: Psd, choice: Choice): Promise<Built> {
     }
     drop(over);
   }
-  return { slots: slots.sort((a, b) => a.z - b.z), art };
+  return { slots, art };
 }
 
 self.onmessage = async (event: MessageEvent<Request>) => {

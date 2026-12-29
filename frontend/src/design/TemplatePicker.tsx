@@ -39,7 +39,7 @@ export function TemplatePicker({ photos, store, templates, canClose, onUse, onCl
     } catch { setError('The template could not be deleted. Try again.'); }
   }
 
-  if (psds) return <Suspense><PsdTemplate files={psds} onClose={() => setPsds(null)} onAdded={(t) => { onAdded(t); setPsds(null); }} /></Suspense>;
+  if (psds) return <Suspense><PsdTemplate files={psds} photos={photos.length} onClose={() => setPsds(null)} onAdded={(t) => { onAdded(t); setPsds(null); }} /></Suspense>;
   return (
     <div className="template-picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
       <div className="picker-head">

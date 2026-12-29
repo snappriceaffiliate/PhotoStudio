@@ -15,7 +15,7 @@ export interface Choice { places: { id: number | null; box: Box }[]; removeTexts
 /** Pictures go to the server in two sizes: for print and for the screen. */
 export interface Piece { full: Blob; screen: Blob }
 export interface Built {
-  /** Fractions of the page, in drawing order. */
+  /** Fractions of the page, in the order the photos go in. `z` is the drawing order. */
   slots: (Box & { z: number; mask?: Piece })[];
   art: (Box & { z: number; piece: Piece })[];
 }

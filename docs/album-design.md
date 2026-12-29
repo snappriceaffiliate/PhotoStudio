@@ -12,7 +12,8 @@ Turns the photos a client selected into a printed wedding album.
 3. **Light**: `look.ts`. Presets, sliders and automatic light, for a photo, a page or the album. The same
    code draws the screen, the client's pages and the print files. Studios can save their own presets.
 4. **Photo editor**: PhotoCraft (MIT/Apache-2.0) in a frame on our own site. `photocraft.ts` hands it the
-   page as a layered PSD through its file picker, and catches its save. The finished picture goes to
+   page as a layered PSD through its file picker, and catches its save. Its start screen, which asks for a
+   file, stays covered until the page is open. The finished picture goes to
    storage; the layers stay in that browser (IndexedDB).
 5. **Client**: `/album/<secret link>`, a page-turning preview with "Approve" and "Ask for changes".
 6. **Print**: 12 x 36 inch JPGs at 300 DPI, made in the browser from the studio's originals, which are
@@ -54,7 +55,9 @@ never uploaded.
   removed text is redrawn, without layer effects.
 - The pictures are stored as `studios/<id>/album-art/<name>-{full,screen}.webp`. They are deleted once
   no template and no album of the studio uses them.
-- `place.ts` uses every PSD page once before it repeats one, and picks the page that crops the next
-  photos least.
+- The PSDs are the album's pages, in the order of the list (file name order at first; drag to change).
+  Photo areas are numbered through all of them, and `place.ts` fills them by number. Only a photo that
+  would lose almost half of itself trades places with another on its page. With more photos than areas,
+  the pages repeat from the first.
 
 Limits: a photo stays upright in a tilted placeholder, and adjustment layers do not change the placed photos.
