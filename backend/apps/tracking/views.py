@@ -36,27 +36,55 @@ def _history() -> tuple[list, list]:
 
 
 def _charts(hours: list, days: list) -> dict:
-    def hourly(title: str, key: str):
+    day_ago = timezone.now() - timedelta(hours=24)
+    ranges = [("day", "24 hours", [h for h in hours if h.at >= day_ago]), ("week", "7 days", hours)]
+
+    def hourly(title: str, key: str, rows: list):
         return chart(
             title,
-            [(f"{timezone.localtime(h.at):%d %b, %H:%M}", h.data.get(key)) for h in hours],
+            [(f"{timezone.localtime(h.at):%d %b, %H:%M}", h.data.get(key)) for h in rows],
             percent,
             top=100,
         )
 
+    def daily(title: str, at: int):
+        return chart(title, [(f"{d:%d %b}", v[at]) for d, v in days], size)
+
     return {
-        "cpu": hourly("Processor, last 7 days", "cpu"),
-        "memory": hourly("Memory, last 7 days", "memory"),
-        "disk": hourly("Disk, last 7 days", "disk"),
-        "files": chart("Stored files, by day", [(f"{d:%d %b}", v[0]) for d, v in days], size),
-        "database": chart("Database size, by day", [(f"{d:%d %b}", v[1]) for d, v in days], size),
+        "server": [
+            {
+                "key": key,
+                "label": label,
+                "charts": [
+                    hourly("Processor", "cpu", rows),
+                    hourly("Memory", "memory", rows),
+                    hourly("Disk", "disk", rows),
+                ],
+            }
+            for key, label, rows in ranges
+        ],
+        "files": daily("Stored files", 0),
+        "database": daily("Database size", 1),
         "photos": chart(
-            "Photos added, last 30 days",
+            "Photos added in 30 days",
             [(f"{d:%d %b}", n) for d, n in collect.photos_per_day()],
             count,
             kind="bar",
         ),
     }
+
+
+def _growth(days: list, at: int) -> int | None:
+    """How much it grew since a week ago, or None while the history is shorter than that."""
+    week_ago = timezone.localdate() - timedelta(days=7)
+    before = [values[at] for day, values in days if day <= week_ago and values[at] is not None]
+    now = days[-1][1][at] if days else None
+    return now - before[-1] if before and now is not None else None
+
+
+def _shares(rows: list[dict], key: str) -> list[dict]:
+    total = sum(row[key] for row in rows) or 1
+    return [{**row, "share": 100 * row[key] / total} for row in rows]
 
 
 def gather() -> dict:
@@ -68,6 +96,7 @@ def gather() -> dict:
     income = collect.income()
     # Cloudflare's total covers every bucket of the account, as its bill does.
     r2 = costs.r2(prices, timezone.localdate(), (usage or files)["bytes"], usage)
+    hours, days = _history()
     data = {
         "prices": prices,
         "server": collect.server(),
@@ -83,10 +112,18 @@ def gather() -> dict:
         "costs": costs.month(prices, r2, income["monthly"]),
         "backup": _latest(Snapshot.Kind.BACKUP),
         "studios": collect.studios(files["studios"]),
-        "charts": _charts(*_history()),
+        "charts": _charts(hours, days),
+        "growth": {"files": _growth(days, 0), "database": _growth(days, 1)},
     }
-    most = max((p["bytes"] for p in files["parts"]), default=0) or 1
-    data["parts"] = [{**p, "share": 100 * p["bytes"] / most} for p in files["parts"]]
+    data["parts"] = _shares(files["parts"], "bytes")
+    data["cost_shares"] = _shares(data["costs"]["rows"], "rupees")
+    for rows in (data["studios"], data["database"]["tables"]):
+        largest = max((row["bytes"] for row in rows), default=0) or 1
+        for row in rows:
+            row["bar"] = 100 * row["bytes"] / largest
+    data["cost_percent"] = 100 * data["costs"]["total"] / (income["monthly"] or 1)
+    data["r2_cost"] = sum(line["rupees"] for line in r2)
+    data["health"] = alerts.health(prices, data)
     data["alerts"] = alerts.find(prices, data)
     return data
 

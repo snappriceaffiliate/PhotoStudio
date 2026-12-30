@@ -1,0 +1,5 @@
+{% load tracking %}<div class="tk-gauge {{ value|level:warn }}">
+  <svg viewBox="0 0 80 80" role="img" aria-label="{{ label }}: {{ value|percent }}"><circle class="tk-ring" cx="40" cy="40" r="33"/><circle class="tk-ring-on" cx="40" cy="40" r="33" pathLength="100" stroke-dasharray="{{ value|bar }} 100"/></svg>
+  <b aria-hidden="true">{{ value|percent }}</b>
+  <p><strong>{{ label }}</strong><span>{{ note }}</span></p>
+</div>

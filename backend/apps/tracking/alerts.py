@@ -6,9 +6,80 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import CostItem, TrackingSettings
+from .templatetags.tracking import ago
 
 WORKER_SILENT = timedelta(minutes=5)
 MEASURED = timedelta(hours=13)  # two full measurements missed
+
+
+def health(prices: TrackingSettings, data: dict) -> list[dict]:
+    """One line for each part of the system: ok, warn, bad or off (not set up)."""
+    now = timezone.now()
+    server, database, jobs = data["server"], data["database"], data["jobs"]
+    backup, income, full = data["backup"], data["income"], data["full"]
+    rows: list[dict] = []
+
+    def add(name: str, state: str, text: str, anchor: str):
+        words = {"ok": "Good", "warn": "Check", "bad": "Urgent", "off": "Not set up"}
+        rows.append(
+            {"name": name, "state": state, "word": words[state], "text": text, "anchor": anchor}
+        )
+
+    full_disk = server["disk_percent"] >= prices.disk_warning
+    full_memory = server.get("memory_percent", 0) >= prices.memory_warning
+    busiest = "Disk" if full_disk else "Memory" if full_memory else ""
+    add(
+        "Server",
+        "bad" if busiest else "ok",
+        f"{busiest} is nearly full" if busiest else f"{server['disk_percent']:.0f}% of disk used",
+        "server",
+    )
+    crowded = database["connections"] >= 0.8 * database["max_connections"]
+    add(
+        "Database",
+        "bad" if crowded else "ok",
+        f"{database['connections']} of {database['max_connections']} connections",
+        "database",
+    )
+    alive = bool(jobs["last_seen"]) and jobs["last_seen"] >= now - WORKER_SILENT
+    failed = sum(row["n"] for row in jobs["failed"])
+    add(
+        "Background jobs",
+        "bad" if not alive else "warn" if failed else "ok",
+        "The worker is not running"
+        if not alive
+        else f"{failed} failed in 7 days"
+        if failed
+        else f"{jobs['waiting']} waiting",
+        "server",
+    )
+    late = backup is not None and backup.at < now - timedelta(hours=prices.backup_hours)
+    add(
+        "Backup",
+        "warn" if backup is None else "bad" if late else "ok",
+        f"Last one {ago(backup.at)}" if backup else "None reported yet",
+        "server",
+    )
+    broken = full.data.get("cloudflare_error") if full else None
+    connected = data["cloudflare_ready"]
+    add(
+        "Cloudflare",
+        "warn" if broken else "ok" if connected else "off",
+        "Numbers are missing" if broken else "Connected" if connected else "Add a read-only token",
+        "storage",
+    )
+    due = income["overdue"]
+    add(
+        "Payments",
+        "bad" if income["stuck_webhooks"] else "warn" if due else "ok",
+        "A payment matches no studio"
+        if income["stuck_webhooks"]
+        else f"{due} due"
+        if due
+        else "Nothing due",
+        "costs",
+    )
+    return rows
 
 
 def find(prices: TrackingSettings, data: dict) -> list[dict]:

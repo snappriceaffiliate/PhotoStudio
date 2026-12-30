@@ -85,3 +85,47 @@ def duration(seconds) -> str:
         return "–"
     days, hours = int(seconds // 86400), int(seconds % 86400 // 3600)
     return f"{days} days" if days > 1 else f"{hours + 24 * days} hours"
+
+
+COLOURS = {
+    "Photos, HQ copies": 1,
+    "Photos, small copies": 2,
+    "Album designs": 3,
+    "Studio Products": 4,
+    "Studio logos": 5,
+}
+
+
+@register.filter
+def kind_colour(name) -> str:
+    """A kind of file keeps its colour, whatever its place in the list."""
+    return f"c{COLOURS.get(name, 0)}"
+
+
+@register.filter
+def place_colour(place) -> str:
+    return f"c{place if place <= 5 else 0}"
+
+
+@register.filter
+def signed_size(value) -> str:
+    return f"{'−' if value < 0 else '+'}{size(abs(value))}"
+
+
+@register.filter
+def initials(name) -> str:
+    words = [w for w in str(name).split() if w[0].isalnum()]
+    return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
+@register.filter
+def state_level(studio) -> str:
+    if not studio["active"] or not studio["state"]:
+        return "off"
+    return {"active": "ok", "trial": "info", "lapsed": "bad"}.get(studio["state"], "warn")
+
+
+@register.filter
+def state_word(studio) -> str:
+    words = {"": "No plan", "lapsed": "Ended"}
+    return words.get(studio["state"], studio["state"].capitalize())

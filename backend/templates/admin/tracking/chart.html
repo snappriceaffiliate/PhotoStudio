@@ -1,6 +1,6 @@
 {% if chart %}
 <figure class="tk-chart">
-  <figcaption>{{ chart.title }}<strong>{{ chart.headline }}</strong></figcaption>
+  <figcaption><span>{{ chart.title }}</span><strong>{{ chart.headline }}</strong></figcaption>
   <div class="tk-plot" data-chart tabindex="0" role="group" aria-label="{{ chart.title }}: {{ chart.headline }}. Use the arrow keys to read each value.">
     <span class="tk-top" aria-hidden="true">{{ chart.top }}</span>
     <svg viewBox="{{ chart.view }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -9,6 +9,7 @@
       {% else %}<polygon class="tk-area" points="{{ chart.area }}"/><polyline class="tk-line" points="{{ chart.line }}"/>{% endif %}
       <line class="tk-cross" y1="10" y2="126" hidden/>
     </svg>
+    <i class="tk-dot" hidden></i>
     <output class="tk-tip" hidden></output>
     {{ chart.hover|json_script }}
   </div>
