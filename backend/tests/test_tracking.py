@@ -162,6 +162,15 @@ class TestIncome:
         assert income["received"] == 999
         assert (income["paying"], income["overdue"]) == (1, 1)
 
+    def test_only_a_payment_without_a_studio_needs_attention(self):
+        with tenancy.bypass_rls():
+            for n, event in enumerate(
+                ["payment.captured", "order.paid", "subscription.cancelled", "subscription.charged"]
+            ):
+                WebhookEvent.objects.create(event_id=str(n), event=event, payload={})
+            WebhookEvent.objects.update(created_at=timezone.now() - timedelta(hours=2))
+        assert collect.income()["stuck_webhooks"] == 1
+
 
 class TestCosts:
     def test_use_inside_the_free_allowance_costs_nothing(self):

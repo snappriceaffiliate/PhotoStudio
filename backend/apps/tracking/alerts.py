@@ -75,7 +75,7 @@ def find(prices: TrackingSettings, data: dict) -> list[dict]:
     if income["stuck_webhooks"]:
         add(
             True,
-            f"{income['stuck_webhooks']} Razorpay messages were not handled.",
+            "Razorpay reported a paid subscription that belongs to no studio.",
             f"{reverse('admin:billing_webhookevent_changelist')}?processed__exact=0",
             "See them",
         )
