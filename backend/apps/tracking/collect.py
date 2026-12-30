@@ -246,7 +246,10 @@ def income() -> dict:
             payment = ((payload.get("payload") or {}).get("payment") or {}).get("entity") or {}
             received += payment.get("amount") or 0
         stuck = WebhookEvent.objects.filter(
-            processed=False, created_at__lt=now - timedelta(hours=1)
+            # Other events are ignored on purpose: payment copies, cancelled old subscriptions.
+            event__in=["subscription.activated", "subscription.charged"],
+            processed=False,
+            created_at__lt=now - timedelta(hours=1),
         ).count()
     paying = [s for s in subs if s.status == Subscription.Status.ACTIVE and s.plan]
     plans = defaultdict(lambda: [0, 0])
