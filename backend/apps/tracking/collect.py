@@ -95,7 +95,7 @@ def _rows(sql: str, params=()) -> list[dict]:
         return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
 
-def database(tables: int = 12) -> dict:
+def database(tables: int = 9) -> dict:
     result = _rows(
         """
         SELECT pg_database_size(current_database()) AS bytes,
@@ -143,6 +143,7 @@ def jobs() -> dict:
 
 # ---- Stored files
 
+# Each kind keeps its colour (static/tracking/tracking.css), however large it is.
 # The last part of a photo's key says which copy it is; see the photos, studios and market apps.
 PARTS = [
     (re.compile(r"^incoming/"), "Uploads in progress"),

@@ -14,7 +14,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from apps.accounts.models import User
 from apps.billing.models import Plan, Subscription, WebhookEvent
 from apps.core import storage, tenancy
-from apps.tracking import charts, cloudflare, collect, costs, tasks
+from apps.tracking import charts, cloudflare, collect, costs, tasks, views
 from apps.tracking.models import CostItem, Snapshot, TrackingSettings
 from apps.tracking.templatetags import tracking as show
 
@@ -96,7 +96,7 @@ class TestPage:
         page = owner.get(URL)
         text = page.content.decode()
         assert page.status_code == 200 and "no-store" in page["Cache-Control"]
-        assert "Not measured yet" in text and "Without your server and other bills" in text
+        assert "Not measured yet" in text and "Add a bill" in text
         assert "The background worker is not running" in text
 
     def test_shows_every_studio_with_its_storage(self, owner, no_wait, bucket, make_studio):
@@ -119,6 +119,25 @@ class TestPage:
             ("Studio logos", 5_000),
             ("Other", 1),
         ]
+
+    def test_shows_the_health_of_each_part(self, owner, no_wait, make_studio):
+        studio, _ = make_studio("alpha")
+        call_command("record_backup", "--bytes", "2500000")
+        with tenancy.bypass_rls():
+            Subscription.objects.filter(studio=studio).delete()
+            Subscription.objects.create(
+                studio=studio, status="past_due", plan=Plan.objects.get(code="studio")
+            )
+        TrackingSettings(disk_warning=1).save()
+        health = {h["name"]: h["state"] for h in owner.get(URL).context["health"]}
+        assert health == {
+            "Server": "bad",
+            "Database": "ok",
+            "Background jobs": "bad",
+            "Backup": "ok",
+            "Cloudflare": "off",
+            "Payments": "warn",
+        }
 
     def test_studio_names_are_escaped(self, owner, no_wait, make_studio):
         studio, _ = make_studio("alpha")
@@ -288,6 +307,14 @@ class TestHistoryAndBackups:
         )
         text = owner.get(URL).content.decode()
         assert "The last database backup was" in text and "Domain renews on" in text
+
+
+def test_growth_needs_a_week_of_history():
+    today = timezone.localdate()
+    days = [(today - timedelta(days=9), (100, 5)), (today - timedelta(days=8), (120, None))]
+    assert views._growth([*days, (today, (150, 9))], 0) == 30
+    assert views._growth([*days, (today, (150, 9))], 1) == 4  # skips a day without a value
+    assert views._growth([(today, (150, 9))], 0) is None and views._growth([], 0) is None
 
 
 def test_numbers_read_the_indian_way():

@@ -1,0 +1,6 @@
+<a class="tk-tile" href="#{{ anchor }}">
+  <span class="tk-label">{{ label }}</span>
+  <strong>{{ value }}</strong>
+  <span class="tk-sub">{% if delta %}<em>{{ delta }}</em> {% endif %}{{ note }}</span>
+  {% if chart %}<svg viewBox="0 0 560 136" preserveAspectRatio="none" aria-hidden="true" focusable="false">{% if chart.kind == "bar" %}{% for m in chart.marks %}{% if m.h %}<rect class="tk-column" x="{{ m.left|stringformat:'.1f' }}" y="{{ m.y|stringformat:'.1f' }}" width="{{ chart.bar|stringformat:'.1f' }}" height="{{ m.h|stringformat:'.1f' }}"/>{% endif %}{% endfor %}{% else %}<polygon class="tk-area" points="{{ chart.area }}"/><polyline class="tk-line" points="{{ chart.line }}"/>{% endif %}</svg>{% endif %}
+</a>
