@@ -1,0 +1,8 @@
+{% extends "admin/index.html" %}
+{% block content %}
+{% if user.is_superuser %}
+<p class="ps-tracking-link"><a class="button" href="{% url 'tracking' %}">Open tracking</a>
+  <span>Server, database, storage, Cloudflare, costs and studios on one page.</span></p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

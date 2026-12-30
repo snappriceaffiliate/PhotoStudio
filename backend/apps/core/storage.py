@@ -92,6 +92,14 @@ def list_keys(prefix: str) -> list[str]:
     return keys
 
 
+def each_object():
+    """Every stored key with its size in bytes, without holding them all in memory."""
+    paginator = internal_client().get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=settings.S3_BUCKET):
+        for item in page.get("Contents", []):
+            yield item["Key"], item["Size"]
+
+
 def delete_keys(keys: list[str]) -> None:
     """Deletes many objects, 1,000 per request (the S3 and R2 limit)."""
     client = internal_client()

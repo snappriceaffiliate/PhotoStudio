@@ -8,6 +8,7 @@ from rest_framework.routers import SimpleRouter
 from apps.core.admin_login import OneStepOTPAdminAuthenticationForm
 from apps.core.views import health, spa
 from apps.events.views import AlbumViewSet, EventViewSet
+from apps.tracking.views import dashboard
 
 # The Django admin (platform staff only) requires an authenticator-app code at login.
 admin.site.__class__ = OTPAdminSite
@@ -25,6 +26,7 @@ album_detail = AlbumViewSet.as_view(
 )
 
 urlpatterns = [
+    path("admin/tracking/", admin.site.admin_view(dashboard), name="tracking"),
     path("admin/", admin.site.urls),
     path("api/health", health, name="health"),
     path("api/v1/", include("apps.accounts.urls")),

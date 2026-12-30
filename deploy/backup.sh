@@ -26,3 +26,7 @@ if ! "${compose[@]}" exec -T db pg_restore --list < "$out" > /dev/null; then
 fi
 find "$dir" -name 'photo-*.dump' -mtime +"$keep" -delete
 echo "Backup written: $out ($(du -h "$out" | cut -f1))"
+
+# Shown on the tracking dashboard. The backup is good even if this note cannot be saved.
+"${compose[@]}" exec -T web python manage.py record_backup --bytes "$(wc -c < "$out" | tr -d ' ')" \
+  > /dev/null 2>&1 || echo "The backup is fine, but the tracking dashboard was not told." >&2

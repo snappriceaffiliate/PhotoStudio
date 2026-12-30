@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.billing",
     "apps.notifications",
+    "apps.tracking",
     "apps.spikes",
 ]
 
@@ -218,6 +219,9 @@ MAX_IMAGE_BYTES = 40 * 1024
 # The larger HQ copy of each photo, loaded only when someone opens the photo.
 MAX_HQ_BYTES = 400 * 1024
 
+# Lets the tracking dashboard read R2 usage from Cloudflare. Empty: it shows only what the
+# app can measure itself.
+CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
 # Importing from shared Google Drive folders. Empty: the import option is hidden.
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 SIGNED_URL_SECONDS = 15 * 60
