@@ -18,6 +18,8 @@ export interface Built {
   /** Fractions of the page, in the order the photos go in. `z` is the drawing order. */
   slots: (Box & { z: number; mask?: Piece })[];
   art: (Box & { z: number; piece: Piece })[];
+  /** The PSD's own layers for the photo editor (`layers.ts`). */
+  layers?: Blob;
 }
 export type Request = { type: 'inspect'; file: File } | { type: 'build'; file: File; choice: Choice };
 export type Reply = { inspection: Inspection } | { built: Built } | { error: string };

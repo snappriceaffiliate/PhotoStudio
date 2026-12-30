@@ -295,9 +295,10 @@ def psd_layout(background, mask):
 
 def test_psd_template_pictures(studio, bucket, make_studio):
     assert studio.json("post", "/api/v1/design-art", {"count": 0}).status_code == 400
-    made = studio.json("post", "/api/v1/design-art", {"count": 2}).json()
-    background, mask = (m["name"] for m in made)
-    layout = psd_layout(background, mask)
+    made = studio.json("post", "/api/v1/design-art", {"count": 3}).json()
+    background, mask, layers = (m["name"] for m in made)
+    assert f"{layers}-layers.bin" in made[2]["layers"]
+    layout = {**psd_layout(background, mask), "layers": layers}
     body = {"name": "Our PSD", "data": {"style": STYLE, "layouts": [layout]}}
 
     # Refused until every picture is stored.
@@ -306,11 +307,15 @@ def test_psd_template_pictures(studio, bucket, make_studio):
     keys = [f"{prefix}{n}-{s}.webp" for n in (background, mask) for s in ("full", "screen")]
     for key in keys:
         bucket[key] = b"picture"
+    assert studio.json("post", "/api/v1/design-templates", body).status_code == 400
+    keys.append(f"{prefix}{layers}-layers.bin")  # the PSD's own layers, for the photo editor
+    bucket[keys[-1]] = b"layers"
     saved = studio.json("post", "/api/v1/design-templates", body)
     assert saved.status_code == 201, saved.content
     template = saved.json()
     assert template["data"]["layouts"][0] == layout
-    assert set(template["art_urls"]) == {background, mask}
+    assert set(template["art_urls"]) == {background, mask, layers}
+    assert set(template["art_urls"][layers]) == {"layers"}
 
     # An album keeps the pictures alive after the template is deleted.
     album = studio.json("post", URL, {"event_id": str(studio.event.pk)}).json()
@@ -319,6 +324,8 @@ def test_psd_template_pictures(studio, bucket, make_studio):
     assert r.status_code == 200, r.content
     shown = studio.get(f"{URL}/{album['id']}").json()
     assert shown["pages"][0]["slots"][0]["mask"] == mask
+    assert shown["pages"][0]["layers"] == layers
+    assert shown["art_urls"][layers]["layers"].endswith(f"{layers}-layers.bin")
     assert shown["art_urls"][background]["full"].endswith(f"{background}-full.webp")
     url = f"/api/v1/design-templates/{template['id']}"
     assert studio.json("delete", url, {}).status_code == 204

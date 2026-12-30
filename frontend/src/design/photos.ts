@@ -47,6 +47,13 @@ export class PhotoStore {
   private art: ArtUrls = {};
 
   addArt(urls: ArtUrls | undefined) { this.art = { ...this.art, ...urls }; }
+  /** The PSD's own layers of a template page. */
+  async layers(name: string): Promise<Blob> {
+    const url = this.art[name]?.layers;
+    const answer = url ? await fetch(url) : undefined;
+    if (!answer?.ok) throw new Error('The layers of this PSD page could not be loaded. Reload the page and try again.');
+    return answer.blob();
+  }
   artUrl(name: string): string | undefined { return this.art[name]?.screen; }
 
   setPhotos(photos: AlbumPhoto[]) { this.photos = new Map(photos.map((p) => [p.id, p])); }

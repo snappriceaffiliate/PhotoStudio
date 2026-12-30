@@ -34,13 +34,14 @@ from .serializers import (
     DesignSerializer,
     PresetSerializer,
     TemplateSerializer,
-    art_names,
+    art_files,
 )
 
 PREVIEW_MAX_BYTES = 1024 * 1024
 PREVIEW_MAX_EDGE = 2600
 EDITED_MAX_BYTES = 60 * 1024 * 1024
 ART_MAX_BYTES = 40 * 1024 * 1024
+LAYERS_MAX_BYTES = 150 * 1024 * 1024
 ART_PER_REQUEST = 100
 MAX_SAVED = 100
 
@@ -57,37 +58,40 @@ def _art_prefix(studio_id) -> str:
     return f"studios/{studio_id}/album-art/"
 
 
-def _art_urls(studio_id, names) -> dict:
-    """Pictures of PSD templates, by name: one for print and a smaller one for the screen."""
+def _art_urls(studio_id, files) -> dict:
+    """Links to PSD template files by name: `full` for print, `screen`, and `layers`."""
     prefix = _art_prefix(studio_id)
-    return {
-        n: {s: storage.signed_download_url(f"{prefix}{n}-{s}.webp") for s in ("full", "screen")}
-        for n in sorted(names)
-    }
+    urls = {}
+    for file in sorted(files):
+        name, kind = file.rsplit(".", 1)[0].split("-")
+        urls.setdefault(name, {})[kind] = storage.signed_download_url(prefix + file)
+    return urls
 
 
-def _missing_art(studio_id, names) -> bool:
-    if not names:
+def _missing_art(studio_id, files) -> bool:
+    if not files:
         return False
     prefix = _art_prefix(studio_id)
     sizes = storage.list_sizes(prefix)
-    wanted = [f"{prefix}{n}-{s}.webp" for n in names for s in ("full", "screen")]
-    return not all(0 < sizes.get(key, 0) <= ART_MAX_BYTES for key in wanted)
+    return not all(
+        0 < sizes.get(prefix + f, 0) <= (ART_MAX_BYTES if f.endswith(".webp") else LAYERS_MAX_BYTES)
+        for f in files
+    )
 
 
-def _drop_unused_art(studio_id, names) -> None:
-    """Deletes template pictures once no template and no album uses them."""
-    if not names:
+def _drop_unused_art(studio_id, files) -> None:
+    """Deletes template files once no template and no album uses them."""
+    if not files:
         return
     templates = AlbumTemplate.objects.for_studio(studio_id).values_list("data", flat=True)
     designs = AlbumDesign.objects.for_studio(studio_id).values_list("pages", flat=True)
-    unused = set(names)
+    unused = set(files)
     for data in templates.iterator():
-        unused -= art_names(data["layouts"])
+        unused -= art_files(data["layouts"])
     for pages in designs.iterator():
-        unused -= art_names(pages)
+        unused -= art_files(pages)
     prefix = _art_prefix(studio_id)
-    keys = [f"{prefix}{n}-{s}.webp" for n in sorted(unused) for s in ("full", "screen")]
+    keys = [prefix + f for f in sorted(unused)]
     if keys:
         transaction.on_commit(lambda: storage.delete_keys(keys))
 
@@ -137,7 +141,7 @@ def _full(design: AlbumDesign) -> dict:
         "pages": design.pages,
         "photos": [_photo(p) for p in photos.order_by("sort_order", "relative_path")],
         "watermarked": design.event.watermark_enabled,
-        "art_urls": _art_urls(design.studio_id, art_names(design.pages)),
+        "art_urls": _art_urls(design.studio_id, art_files(design.pages)),
         "edited_urls": {n: storage.signed_download_url(design.edited_key(n)) for n in names},
     }
 
@@ -223,7 +227,7 @@ class DesignView(StudioView):
         known = Photo.objects.for_studio(design.studio_id).filter(event=design.event, pk__in=used)
         if known.count() != len(used):
             return "A photo in this album is no longer in the event. Reload the page."
-        if _missing_art(design.studio_id, art_names(pages) - art_names(design.pages)):
+        if _missing_art(design.studio_id, art_files(pages) - art_files(design.pages)):
             return "A picture of the PSD template is missing. Choose the template again."
         before = {page["edited"]["name"] for page in design.pages if page.get("edited")}
         for page in pages:
@@ -241,7 +245,7 @@ class DesignView(StudioView):
         design = self.design(pk)
         prefix = f"{design.prefix()}/"
         event = design.event
-        art = art_names(design.pages)
+        art = art_files(design.pages)
         if event.album_only:
             # The online copies belong to this album alone. The originals are on the computer.
             studio_id, event_id = str(event.studio_id), str(event.pk)
@@ -394,28 +398,28 @@ class TemplatesView(SavedView):
     model, serializer = AlbumTemplate, TemplateSerializer
 
     def answer(self, row) -> dict:
-        names = art_names(row.data["layouts"])
+        names = art_files(row.data["layouts"])
         return {**super().answer(row), "art_urls": _art_urls(row.studio_id, names)}
 
     def problem(self, data) -> str:
-        if _missing_art(self.request.studio_id, art_names(data["layouts"])):
+        if _missing_art(self.request.studio_id, art_files(data["layouts"])):
             return "Some pictures of this template did not finish uploading. Save it again."
         return ""
 
     def replaced(self, old):
-        _drop_unused_art(self.request.studio_id, art_names(old["layouts"]))
+        _drop_unused_art(self.request.studio_id, art_files(old["layouts"]))
 
 
 class TemplateView(SavedItemView):
     model = AlbumTemplate
 
     def deleted(self, data):
-        _drop_unused_art(self.request.studio_id, art_names(data["layouts"]))
+        _drop_unused_art(self.request.studio_id, art_files(data["layouts"]))
 
 
 class ArtView(StudioView):
-    """POST {count}: where to upload the pictures made from a PSD template. The PSD itself stays
-    on the studio's computer."""
+    """POST {count}: where to upload what is made from a PSD template: pictures, and one file with
+    its layers per page. The PSD itself stays on the studio's computer."""
 
     def post(self, request):
         count = request.data.get("count")
@@ -429,6 +433,9 @@ class ArtView(StudioView):
                     "name": n,
                     "full": storage.signed_upload_url(f"{prefix}{n}-full.webp", "image/webp"),
                     "screen": storage.signed_upload_url(f"{prefix}{n}-screen.webp", "image/webp"),
+                    "layers": storage.signed_upload_url(
+                        f"{prefix}{n}-layers.bin", "application/octet-stream"
+                    ),
                 }
                 for n in names
             ],

@@ -55,6 +55,11 @@ never uploaded.
   removed text is redrawn, without layer effects.
 - The pictures are stored as `studios/<id>/album-art/<name>-{full,screen}.webp`. They are deleted once
   no template and no album of the studio uses them.
+- `layers.ts` is the PSD's own layers, for the photo editor: one file per page (`<name>-layers.bin`) with
+  groups, texts, shapes, masks, effects and hidden layers, at most 7200 pixels wide. When a page is opened,
+  each photo is clipped to the designer's area. Smart objects come as plain pictures, and sample photos
+  and removed texts are left out. Texts look right as they are; typing in one needs its font, which the
+  editor may replace. Templates added before 30 December 2026 have no layers: add their PSDs again.
 - The PSDs are the album's pages, in the order of the list (file name order at first; drag to change).
   Photo areas are numbered through all of them, and `place.ts` fills them by number. Only a photo that
   would lose almost half of itself trades places with another on its page. With more photos than areas,

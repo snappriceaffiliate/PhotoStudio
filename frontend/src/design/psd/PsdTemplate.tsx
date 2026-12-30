@@ -19,10 +19,10 @@ let keys = 0;
 export const byName = (files: File[]) => [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 const templateName = (files: File[]) => (files[0]?.name ?? '').replace(/\.ps[db]$/i, '').replace(/[\s_-]*(page|sheet|pg)?[\s_-]*\d+$/i, '').trim().slice(0, 60);
 
-async function put(url: string, picture: Blob) {
+async function put(url: string, picture: Blob, type = 'image/webp') {
   for (let attempt = 0; ; attempt++) {
     try {
-      const answer = await fetch(url, { method: 'PUT', body: picture, headers: { 'Content-Type': 'image/webp' } });
+      const answer = await fetch(url, { method: 'PUT', body: picture, headers: { 'Content-Type': type } });
       if (answer.ok) return;
       throw new Error();
     } catch {
@@ -34,17 +34,20 @@ async function put(url: string, picture: Blob) {
 
 const round = (n: number) => Math.min(1, Math.max(0, Math.round(n * 1e5) / 1e5));
 /** Uploads a page's pictures and returns its layout. */
-export async function storePage({ slots, art }: Built): Promise<Layout> {
+export async function storePage({ slots, art, layers }: Built): Promise<Layout> {
   const pieces: Piece[] = [...art.map((a) => a.piece), ...slots.flatMap((s) => (s.mask ? [s.mask] : []))];
-  const places = await api<{ name: string; full: string; screen: string }[]>('/design-art', { method: 'POST', body: { count: pieces.length } });
+  const places = await api<{ name: string; full: string; screen: string; layers: string }[]>('/design-art', { method: 'POST', body: { count: pieces.length + (layers ? 1 : 0) } });
   const name = new Map(pieces.map((p, i) => [p, places[i].name]));
   for (let i = 0; i < pieces.length; i += 3) {
     await Promise.all(pieces.slice(i, i + 3).flatMap((p, n) => [put(places[i + n].full, p.full), put(places[i + n].screen, p.screen)]));
   }
+  const kept = layers && places[pieces.length];
+  if (kept) await put(kept.layers, layers, 'application/octet-stream');
   const at = ({ x, y, w, h }: Box) => ({ x: round(x), y: round(y), w: round(w), h: round(h) });
   return {
     slots: slots.map((s) => ({ ...at(s), z: s.z, ...(s.mask ? { mask: name.get(s.mask)! } : {}) })),
     art: art.map((a) => ({ ...at(a), z: a.z, name: name.get(a.piece)! })),
+    ...(kept ? { layers: kept.name } : {}),
   };
 }
 

@@ -24,7 +24,7 @@ const arrangementOf = (slots: Slot[]) => slots.map((s) => [s.x + s.w / 2, s.y + 
  * template can lay out any number of photos. */
 export function templateFrom(page: AlbumPage, pages: AlbumPage[]): Template['data'] {
   const seen = new Map<string, Layout>();
-  for (const p of [page, ...pages]) if (!p.edited) seen.set(idOf(p) + keyOf(p.slots), { slots: p.slots, ...(p.art?.length ? { art: p.art } : {}) });
+  for (const p of [page, ...pages]) if (!p.edited) seen.set(idOf(p) + keyOf(p.slots), { slots: p.slots, ...(p.art?.length ? { art: p.art, layers: p.layers } : {}) });
   const counts = new Set([...seen.values()].map((l) => l.slots.length));
   // PSD pages stay among themselves: a plain page would look out of place.
   if (![...seen.values()].some((l) => l.art)) for (const { slots } of TEMPLATES[0].data.layouts) if (!counts.has(slots.length)) seen.set(keyOf(slots), { slots });
@@ -98,8 +98,8 @@ export function LayoutPanel({ store, page, pages, photos, templates, framing, se
       <h2>Page style</h2>
       {page.art?.length ? (
         <>
-          <p className="panel-note">This page's background and decorations come from your PSD template.</p>
-          <div className="panel-row"><button className="ghost" onClick={() => setPage({ ...page, art: undefined, slots: page.slots.map(({ x, y, w, h }) => ({ x, y, w, h })) })}>Use a plain page instead</button></div>
+          <p className="panel-note">This page's background and decorations come from your PSD template.{!page.layers && ' Its layers are not stored: to edit them in the photo editor, add the PSD again under Templates and choose it for this album.'}</p>
+          <div className="panel-row"><button className="ghost" onClick={() => setPage({ ...page, art: undefined, layers: undefined, slots: page.slots.map(({ x, y, w, h }) => ({ x, y, w, h })) })}>Use a plain page instead</button></div>
         </>
       ) : <>
       <label className="panel-field">Background <input type="color" value={page.style.background} onChange={(e) => style({ background: e.target.value }, 'background')} /></label>

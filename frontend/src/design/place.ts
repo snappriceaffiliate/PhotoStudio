@@ -119,8 +119,8 @@ function designedPages(photos: AlbumPhoto[], { layouts, style }: TemplateData, l
     if (pages.length >= layouts.length && layout.slots.length > left) {
       layout = layouts.filter((l) => l.slots.length >= left).reduce((a, b) => (b.slots.length < a.slots.length ? b : a));
     }
-    const { slots, art } = layout;
-    pages.push({ id: newPageId(), slots, art, photos: fillInOrder(photos.slice(start, start + slots.length), slots, look), style });
+    const { slots, art, layers } = layout;
+    pages.push({ id: newPageId(), slots, art, layers, photos: fillInOrder(photos.slice(start, start + slots.length), slots, look), style });
     start += slots.length;
   }
   return pages;
@@ -138,10 +138,10 @@ export function autoPlace(photos: AlbumPhoto[], template: TemplateData, look: Lo
 }
 
 /** Puts a page's own photos into another layout, keeping each photo's light settings. */
-export function relayout(page: AlbumPage, { slots, art }: Layout, photos: Map<string, AlbumPhoto>): AlbumPage {
+export function relayout(page: AlbumPage, { slots, art, layers }: Layout, photos: Map<string, AlbumPhoto>): AlbumPage {
   const placed = page.photos.slice(0, slots.length);
   const aspects = placed.map((p) => photoAspect(photos.get(p.id) ?? { width: null, height: null }));
   // With fewer photos than frames, only the first frames are filled.
   const match = matchFrames(aspects, slots.slice(0, placed.length));
-  return { ...page, slots, art, photos: match.map((i) => ({ ...placed[i] })) };
+  return { ...page, slots, art, layers, photos: match.map((i) => ({ ...placed[i] })) };
 }

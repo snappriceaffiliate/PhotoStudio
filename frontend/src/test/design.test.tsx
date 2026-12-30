@@ -223,6 +223,25 @@ describe('rules behind the workspace', () => {
     await openInEditor(window as never, new Blob(['psd']), 'Page 1.psd');
     expect(chosen).toEqual(['the file', 'change']);
     expect(presses).toBe(2);
+    expect(Object.hasOwn(navigator, 'userActivation')).toBe(false);
+
+    // Without a recent click, the editor shows its own box: it is filled in too.
+    const canvas = document.getElementById('photocraft_canvas')!.cloneNode() as HTMLElement;
+    document.body.replaceChildren(canvas);
+    chosen.length = 0;
+    canvas.addEventListener('keydown', () => {
+      expect(navigator.userActivation.isActive).toBe(true);
+      const box = document.createElement('div');
+      box.id = 'rfd-overlay';
+      const [ok, cancel] = ['Ok', 'Cancel'].map((text) => Object.assign(document.createElement('button'), { textContent: text }));
+      ok.onclick = () => chosen.push('ok');
+      cancel.onclick = () => chosen.push('cancel');
+      box.append(picker, ok, cancel);
+      document.body.append(box);
+    }, { once: true });
+    await openInEditor(window as never, new Blob(['psd']), 'Page 1.psd');
+    expect(chosen).toEqual(['the file', 'change', 'ok']);
+    document.getElementById('rfd-overlay')!.remove();
     await expect(openInEditor(window as never, new Blob(['psd']), 'Page 1.psd', 20)).rejects.toThrow('did not open the page');
 
     let n = 0;

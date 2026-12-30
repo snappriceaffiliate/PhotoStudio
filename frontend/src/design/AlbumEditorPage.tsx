@@ -14,6 +14,7 @@ import { LayoutPanel } from './LayoutPanel';
 import { LightPanel } from './LightPanel';
 import { LOOKS } from './look';
 import { dropLayers, keptLayers, pageToPsd } from './photocraft';
+import { fitsEditor, unpack } from './psd/layers';
 import { PhotoEditor } from './PhotoEditor';
 import { PhotoStore, picture } from './photos';
 import { autoPlace, newPageId, placePhoto } from './place';
@@ -21,7 +22,7 @@ import { artId, artOf, type Picture } from './render';
 import { reorder, useSort } from './sort';
 import { PageThumb, Spread } from './Spread';
 import { TemplatePicker } from './TemplatePicker';
-import { EDIT_WIDTH, MAX_PAGES, SHEET, type AlbumPage, type Design, type LookPreset, type PlacedPhoto, type Template } from './types';
+import { ASPECT, EDIT_WIDTH, MAX_PAGES, SHEET, type AlbumPage, type Design, type LookPreset, type PlacedPhoto, type Template } from './types';
 import './design.css';
 
 /** Undo history. A drag or a slider makes many changes under one `tag`: they undo in one step. */
@@ -252,8 +253,13 @@ function Workspace({ id, studioName }: { id: string; studioName: string }) {
     }
     onProgress('Putting the page together…');
     for (const name of artOf(current)) pictures.set(artId(name), await store.load(artId(name), 'best'));
-    const width = current.photos.length && current.photos.every((p) => store.originals.has(p.id)) ? EDIT_WIDTH : SHEET.width * 150;
-    return pageToPsd(current, width, (x) => pictures.get(x), (x) => design!.photos.find((p) => p.id === x)?.filename ?? 'Photo');
+    const psd = current.layers && current.art?.length ? await unpack(await store.layers(current.layers)) : undefined;
+    let width = current.photos.length && current.photos.every((p) => store.originals.has(p.id)) ? EDIT_WIDTH : SHEET.width * 150;
+    if (psd) {
+      const sheet = (width * width) / ASPECT, photos = current.slots.reduce((sum, s) => sum + s.w * s.h * 1.96, 0); // with 20% around each
+      if (!fitsEditor(sheet, psd.tree.pixels * (width / psd.tree.width) ** 2 + photos * sheet)) width = SHEET.width * 150;
+    }
+    return pageToPsd(current, width, (x) => pictures.get(x), (x) => design!.photos.find((p) => p.id === x)?.filename ?? 'Photo', psd);
   }
 
   async function takeEdited(psd: Blob) {

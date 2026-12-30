@@ -9,6 +9,7 @@ import { PhotoStore } from '../design/photos';
 import { autoPlace, relayout } from '../design/place';
 import type { Built, Choice, Inspection } from '../design/psd/messages';
 import { byName, storePage, summary } from '../design/psd/PsdTemplate';
+import { areaEffects, fitsEditor, matchAreas, pack, scaleKept, unpack, type LayerTree } from '../design/psd/layers';
 import { drawingOrder, findPlaceholders, isHint, looksLikePhoto, photoInGroup, readingOrder, type Leaf } from '../design/psd/rules';
 import { backToFront } from '../design/render';
 import type { AlbumPhoto, Layout } from '../design/types';
@@ -187,5 +188,48 @@ describe('adding a PSD template', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"detail":"No room"}', { status: 400 })));
     await expect(storePage({ slots: [], art: [{ x: 0, y: 0, w: 1, h: 1, z: 0, piece: piece() }] })).rejects.toThrow('No room');
     expect(byName([new File([], 'p10.psd'), new File([], 'p9.psd')]).map((f) => f.name)).toEqual(['p9.psd', 'p10.psd']);
+  });
+});
+
+describe("the PSD's own layers", () => {
+  const px = (value: number) => ({ units: 'Pixels' as const, value });
+  it('packs the layers and their pictures into one file', async () => {
+    const tree: LayerTree = { width: 7200, height: 2400, paper: false, pixels: 5, children: [{ keep: { name: 'Fleurs é' }, box: { x: 0, y: 0, w: 5, h: 1 }, picture: [3, 5] }] };
+    const { tree: read, pictureAt } = await unpack(await pack(tree, [new Blob(['one']), new Blob(['three'])]));
+    expect(read).toEqual(tree);
+    expect(await pictureAt(read.children[0].picture!).text()).toBe('three');
+  });
+  it('scales lengths, texts and shapes, but not angles or colours', () => {
+    const kept = scaleKept({
+      name: 'Title', opacity: 0.5, effects: { dropShadow: [{ size: px(10), angle: 90, color: { r: 1, g: 2, b: 3 } }] },
+      text: { text: 'Our day', transform: [2, 0, 0, 2, 100, 50] },
+      vectorMask: { paths: [{ open: false, fillRule: 'even-odd', knots: [{ linked: true, points: [10, 20, 10, 20, 10, 20] }] }] },
+    }, 0.5);
+    expect(kept.effects!.dropShadow![0]).toEqual({ size: px(5), angle: 90, color: { r: 1, g: 2, b: 3 } });
+    expect(kept.text).toEqual({ text: 'Our day', transform: [1, 0, 0, 1, 50, 25] });
+    expect(kept.vectorMask!.paths[0].knots[0].points).toEqual([5, 10, 5, 10, 5, 10]);
+    expect(kept.opacity).toBe(0.5);
+  });
+  it('keeps the shadow of a photo area, not a colour that would cover the photo', () => {
+    expect(Object.keys(areaEffects({ solidFill: [{ opacity: 1 }], dropShadow: [{ size: px(4) }] })!)).toEqual(['dropShadow']);
+  });
+  it('finds the frame of each photo area, also after the album moved or removed it', () => {
+    const at = (x: number, z: number) => ({ x, y: 0, w: 0.2, h: 1, z });
+    // Area 1 is where it was, 2 was moved, 3 was removed; a frame was added by hand.
+    expect(matchAreas([at(0, 10), at(0.3, 20), at(0.6, 30)], [at(0.35, 20), at(0.000004, 10), { x: 0.8, y: 0, w: 0.2, h: 1 }]))
+      .toEqual([{ slot: 1, moved: false }, { slot: 0, moved: true }, { slot: -1, moved: true }]);
+  });
+  it('makes heavy pages smaller, so the editor opens them without a warning', () => {
+    expect(fitsEditor(7200 * 2400, 60e6)).toBe(true);
+    expect(fitsEditor(10800 * 3600, 107e6)).toBe(false); // measured: 1.5 GB
+  });
+  it('uploads the layers with the page', async () => {
+    const calls = mockApi({
+      'POST /api/v1/design-art': names(2).map((n) => ({ ...n, layers: `https://put.test/${n.name}-layers` })),
+      'PUT /n0-full': {}, 'PUT /n0-screen': {}, 'PUT /n1-layers': {},
+    });
+    const layout = await storePage({ slots: [], art: [{ x: 0, y: 0, w: 1, h: 1, z: 0, piece: piece() }], layers: new Blob(['layers']) });
+    expect(layout.layers).toBe('n1');
+    expect(calls.map((c) => c.path)).toEqual(['/api/v1/design-art', '/n0-full', '/n0-screen', '/n1-layers']);
   });
 });

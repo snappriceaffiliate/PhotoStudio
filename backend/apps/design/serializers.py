@@ -10,10 +10,13 @@ MAX_ART = 45
 ART_NAME = r"^[0-9a-f]{32}$"
 
 
-def art_names(pages: list[dict]) -> set[str]:
-    """The template pictures used by pages (or by a template's layouts)."""
+def art_files(pages: list[dict]) -> set[str]:
+    """The stored files of PSD templates used by pages (or by a template's layouts): each picture
+    in two sizes, and the PSD's own layers for the photo editor."""
     names = {a["name"] for p in pages for a in p.get("art") or []}
-    return names | {s["mask"] for p in pages for s in p["slots"] if s.get("mask")}
+    names |= {s["mask"] for p in pages for s in p["slots"] if s.get("mask")}
+    files = {f"{n}-{size}.webp" for n in names for size in ("full", "screen")}
+    return files | {f"{p['layers']}-layers.bin" for p in pages if p.get("layers")}
 
 
 class Num(serializers.FloatField):
@@ -93,6 +96,7 @@ class PageSerializer(serializers.Serializer):
     style = StyleSerializer()
     edited = EditedSerializer(required=False, allow_null=True)
     art = ArtSerializer(many=True, max_length=MAX_ART, required=False)
+    layers = serializers.RegexField(ART_NAME, required=False)
 
     def validate(self, attrs):
         if len(attrs["photos"]) > len(attrs["slots"]):
@@ -116,6 +120,7 @@ class DesignSerializer(serializers.Serializer):
 class LayoutSerializer(serializers.Serializer):
     slots = SlotSerializer(many=True, min_length=1, max_length=MAX_SLOTS)
     art = ArtSerializer(many=True, max_length=MAX_ART, required=False)
+    layers = serializers.RegexField(ART_NAME, required=False)
 
 
 class TemplateDataSerializer(serializers.Serializer):

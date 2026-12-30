@@ -8,12 +8,14 @@
  */
 import { getCompositeImageData, getLayerImageData, getLayerMaskImageData, initializeCanvas, readPsd, type Layer, type LayerMaskData, type PixelData, type Psd } from 'ag-psd';
 import type { Built, Choice, Inspection, Piece, Reply, Request } from './messages';
+import { areaEffects, pack, scaleKept, type LayerNode } from './layers';
 import { drawingOrder, findPlaceholders, isHint, looksLikePhoto, photoInGroup, area, type Box, type Leaf } from './rules';
 
 const ASPECT = 3;
 const SCREEN_WIDTH = 2000;
 const MAX_WIDTH = 12_000;
 const MAX_LAYERS = 1500;
+const LAYERS_WIDTH = 7200; // the widest page the photo editor opens (EDIT_WIDTH)
 
 initializeCanvas((w, h) => new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement);
 
@@ -263,6 +265,79 @@ function insideLine(layer: Layer | undefined): number {
     .map((s) => (s.size?.value ?? 0) * ({ inside: 1, center: 0.5, outside: 0 }[s.position ?? 'outside'])));
 }
 
+/** The PSD's own layers for the photo editor. Sample photos and removed texts stay out. */
+async function keepLayers(psd: Psd, nodes: Node[], removed: Set<number>, areas: Map<number, Box & { z: number }>, holes: Set<number>): Promise<Blob> {
+  const ids = new Map(nodes.map((n) => [n.layer, n]));
+  const by = Math.min(1, LAYERS_WIDTH / psd.width);
+  // What lies far outside the page is cut off: it would only take memory.
+  const room = psd.height * 0.1;
+  const pictures: Blob[] = [];
+  let bytes = 0, pixels = 0;
+  const store = async (canvas: Canvas, box: Box, cut: Box) => {
+    const at = { x: Math.round(cut.x * by), y: Math.round(cut.y * by), w: Math.max(1, Math.round(cut.w * by)), h: Math.max(1, Math.round(cut.h * by)) };
+    const small = make(at.w, at.h);
+    ink(small).drawImage(canvas, cut.x - box.x, cut.y - box.y, cut.w, cut.h, 0, 0, at.w, at.h);
+    drop(canvas);
+    const blob = await small.convertToBlob({ type: 'image/webp', quality: 0.94 });
+    drop(small);
+    pictures.push(blob);
+    const picture: [number, number] = [bytes, blob.size];
+    bytes += blob.size;
+    pixels += at.w * at.h;
+    return { box: at, picture };
+  };
+  const onPage = (b: Box): Box => {
+    const x = Math.max(-room, b.x), y = Math.max(-room, b.y);
+    return { x, y, w: Math.min(psd.width + room, b.x + b.w) - x, h: Math.min(psd.height + room, b.y + b.h) - y };
+  };
+  const walk = async (layers: Layer[]): Promise<LayerNode[]> => {
+    const out: LayerNode[] = [];
+    let base = true; // the layer below, which clipped layers belong to, is there and holds no photo
+    for (const layer of layers) {
+      if (layer.clipping && !base) continue;
+      const node = ids.get(layer), id = node?.leaf.id;
+      if (!layer.clipping) base = false;
+      if (id !== undefined && removed.has(id)) continue;
+      const keep = scaleKept(layer, by);
+      if (keep.effects?.patternOverlay) delete keep.effects.patternOverlay; // its pattern is not kept
+      const area = id === undefined ? undefined : areas.get(id);
+      if (id !== undefined && holes.has(id) && !area) continue; // too small to hold a photo
+      if (area && node) {
+        const own = drawLayer(node);
+        const box = boxOf(layer), cut = onPage(box);
+        if (!own || cut.w <= 0 || cut.h <= 0) continue;
+        const paint = ink(own); // the area's shape in grey, never the designer's sample photo
+        paint.globalCompositeOperation = 'source-in';
+        paint.fillStyle = '#9a9a9a';
+        paint.fillRect(0, 0, own.width, own.height);
+        out.push({ keep: { name: keep.name, opacity: 1, blendMode: 'normal', effects: areaEffects(keep.effects) }, ...await store(own, box, cut), place: area });
+        continue;
+      }
+      let mask: LayerNode['mask'];
+      const hides = layer.mask && !layer.mask.disabled ? getLayerMaskImageData(layer) : undefined;
+      if (hides) {
+        const box = { x: layer.mask!.left ?? 0, y: layer.mask!.top ?? 0, w: hides.width, h: hides.height };
+        mask = { ...await store(toCanvas(hides), box, box), color: layer.mask!.defaultColor ?? 0 };
+      }
+      if (layer.children) {
+        const children = await walk(layer.children);
+        if (children.length) { out.push({ keep, children, ...(mask ? { mask } : {}) }); base = true; }
+        continue;
+      }
+      const box = boxOf(layer), cut = onPage(box);
+      const own = cut.w > 0 && cut.h > 0 ? getLayerImageData(layer) : undefined;
+      if (!own && !layer.adjustment) continue;
+      out.push({ keep, ...(own ? await store(toCanvas(own), box, cut) : {}), ...(mask ? { mask } : {}) });
+      base = true;
+    }
+    return out;
+  };
+  const children = await walk(psd.children ?? []);
+  const lowest = nodes[0];
+  const paper = !lowest || lowest.opacity < 1 || lowest.leaf.solid < 0.999 || area(onSheet(boxOf(lowest.layer), psd)) < psd.width * psd.height || holes.has(lowest.leaf.id);
+  return pack({ width: Math.round(psd.width * by), height: Math.round(psd.height * by), children, paper, pixels }, pictures);
+}
+
 async function build(psd: Psd, choice: Choice): Promise<Built> {
   const nodes = visible(psd);
   measure(nodes, psd);
@@ -290,6 +365,7 @@ async function build(psd: Psd, choice: Choice): Promise<Built> {
   };
 
   const slots: Built['slots'] = [];
+  const areas = new Map<number, Box & { z: number }>();
   const shapes: { box: Box; z: number; canvas: Canvas | null }[] = [];
   for (const { id, box: found } of places) {
     const node = byId.get(id);
@@ -331,6 +407,7 @@ async function build(psd: Psd, choice: Choice): Promise<Built> {
       shapes.push({ box, z, canvas: shape });
     }
     slots.push({ x: box.x / W, y: box.y / H, w: box.w / W, h: box.h / H, z, ...(mask ? { mask } : {}) });
+    areas.set(id, { x: box.x / W, y: box.y / H, w: box.w / W, h: box.h / H, z });
   }
 
   // Outside the photos, nothing that lies above a removed text may go with it.
@@ -391,7 +468,7 @@ async function build(psd: Psd, choice: Choice): Promise<Built> {
     }
     drop(over);
   }
-  return { slots, art };
+  return { slots, art, layers: await keepLayers(psd, nodes, removed, areas, holes) };
 }
 
 self.onmessage = async (event: MessageEvent<Request>) => {

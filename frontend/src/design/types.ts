@@ -8,9 +8,13 @@ export interface Slot {
 
 /** A picture from a PSD template: the page's background (z = 0), or a decoration that lies over photos. */
 export interface Art { name: string; x: number; y: number; w: number; h: number; z: number }
-export type ArtUrls = Record<string, { full: string; screen: string }>;
+export type ArtUrls = Record<string, { full: string; screen: string; layers?: string }>;
 /** The page's frames, and the PSD pictures that belong with them. */
-export interface Layout { slots: Slot[]; art?: Art[] }
+export interface Layout {
+  slots: Slot[]; art?: Art[];
+  /** The file with the PSD's own layers, for the photo editor. */
+  layers?: string;
+}
 
 /** Light and retouching settings. -100 to 100, except skin, vignette and auto: 0 to 100. */
 export interface Look {
