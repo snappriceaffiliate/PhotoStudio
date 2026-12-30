@@ -1,0 +1,83 @@
+"""What needs the owner's attention, most serious first."""
+
+from datetime import timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import CostItem, TrackingSettings
+
+WORKER_SILENT = timedelta(minutes=5)
+MEASURED = timedelta(hours=13)  # two full measurements missed
+
+
+def find(prices: TrackingSettings, data: dict) -> list[dict]:
+    now = timezone.now()
+    found: list[dict] = []
+
+    def add(serious: bool, text: str, url: str = "", link: str = ""):
+        found.append({"serious": serious, "text": text, "url": url, "link": link})
+
+    server, jobs, income = data["server"], data["jobs"], data["income"]
+    if server["disk_percent"] >= prices.disk_warning:
+        add(True, f"The server's disk is {server['disk_percent']:.0f}% full.")
+    if server.get("memory_percent", 0) >= prices.memory_warning:
+        add(True, f"The server's memory is {server['memory_percent']:.0f}% used.")
+    if not jobs["last_seen"] or jobs["last_seen"] < now - WORKER_SILENT:
+        add(True, "The background worker is not running: emails and imports are waiting.")
+    failed = sum(row["n"] for row in jobs["failed"])
+    if failed:
+        add(False, f"{failed} background job{'' if failed == 1 else 's'} failed in 7 days.")
+    database = data["database"]
+    if database["connections"] >= 0.8 * database["max_connections"]:
+        add(True, "The database is close to its limit of connections.")
+
+    backup = data["backup"]
+    if backup is None:
+        add(False, "No database backup has been reported yet.")
+    elif backup.at < now - timedelta(hours=prices.backup_hours):
+        add(True, f"The last database backup was {timezone.localtime(backup.at):%d %b, %H:%M}.")
+
+    full = data["full"]
+    if full is None or full.at < now - MEASURED:
+        add(False, "Storage has not been measured recently. Press Measure now.")
+    elif error := full.data.get("cloudflare_error"):
+        add(False, f"Cloudflare numbers are missing: {error}")
+    for line in data["r2"]:
+        if (line["percent"] or 0) >= 80:
+            what = "is over" if line["percent"] >= 100 else "will use over 80% of"
+            add(False, f"R2 {line['name'].lower()} {what} the free allowance this month.")
+
+    percent = data["costs"]["budget_percent"]
+    if percent and percent >= 100:
+        add(True, f"This month's costs are at {percent:.0f}% of your budget.")
+    today = timezone.localdate()
+    for item in CostItem.objects.filter(
+        is_active=True, renews_on__lte=today + timedelta(days=14)
+    ).order_by("renews_on"):
+        when = "was due" if item.renews_on < today else "renews"
+        add(
+            item.renews_on < today,
+            f"{item.name} {when} on {item.renews_on:%d %b %Y}.",
+            reverse("admin:tracking_costitem_change", args=[item.pk]),
+            "Update",
+        )
+
+    subscriptions = reverse("admin:billing_subscription_changelist")
+    if income["overdue"]:
+        n = income["overdue"]
+        add(
+            False,
+            f"{n} studio{' has' if n == 1 else 's have'} a payment due.",
+            f"{subscriptions}?status__exact=past_due",
+            "See them",
+        )
+    if income["stuck_webhooks"]:
+        add(
+            True,
+            f"{income['stuck_webhooks']} Razorpay messages were not handled.",
+            f"{reverse('admin:billing_webhookevent_changelist')}?processed__exact=0",
+            "See them",
+        )
+    found.sort(key=lambda a: not a["serious"])
+    return found

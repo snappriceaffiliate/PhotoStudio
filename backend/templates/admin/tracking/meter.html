@@ -1,0 +1,2 @@
+{% load tracking %}<div class="tk-meter {{ value|level:warn }}"><p><span>{{ label }}</span><strong>{{ text }}</strong></p>
+<div class="tk-track" role="img" aria-label="{{ label }}: {{ value|percent }}"><i style="width:{{ value|bar }}%"></i></div>{% if note %}<small>{{ note }}</small>{% endif %}</div>

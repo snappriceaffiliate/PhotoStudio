@@ -231,3 +231,7 @@ html[data-theme="dark"] .login #container { background: #1f1915; }
 .login .submit-row input { width: 100%; padding: 12px 18px; font-size: 15px; }
 .login .form-row label { font-weight: 600; font-size: 13px; }
 .login .form-row input { width: 100%; box-sizing: border-box; padding: 10px 12px; }
+
+/* The way into the tracking dashboard, on the home page. */
+.ps-tracking-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 24px; font-size: 14px; }
+.ps-tracking-link .button { text-decoration: none; }

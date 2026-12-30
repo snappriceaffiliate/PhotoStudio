@@ -1,0 +1,19 @@
+{% if chart %}
+<figure class="tk-chart">
+  <figcaption>{{ chart.title }}<strong>{{ chart.headline }}</strong></figcaption>
+  <div class="tk-plot" data-chart tabindex="0" role="group" aria-label="{{ chart.title }}: {{ chart.headline }}. Use the arrow keys to read each value.">
+    <span class="tk-top" aria-hidden="true">{{ chart.top }}</span>
+    <svg viewBox="{{ chart.view }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <line class="tk-grid" x1="0" x2="560" y1="10" y2="10"/><line class="tk-grid" x1="0" x2="560" y1="68" y2="68"/><line class="tk-axis" x1="0" x2="560" y1="126" y2="126"/>
+      {% if chart.kind == "bar" %}{% for m in chart.marks %}{% if m.h %}<rect class="tk-column" x="{{ m.left|stringformat:'.1f' }}" y="{{ m.y|stringformat:'.1f' }}" width="{{ chart.bar|stringformat:'.1f' }}" height="{{ m.h|stringformat:'.1f' }}" rx="2"/>{% endif %}{% endfor %}
+      {% else %}<polygon class="tk-area" points="{{ chart.area }}"/><polyline class="tk-line" points="{{ chart.line }}"/>{% endif %}
+      <line class="tk-cross" y1="10" y2="126" hidden/>
+    </svg>
+    <output class="tk-tip" hidden></output>
+    {{ chart.hover|json_script }}
+  </div>
+  <p class="tk-ends" aria-hidden="true"><span>{{ chart.first.label }}</span><span>{{ chart.last.label }}</span></p>
+</figure>
+{% else %}
+<p class="tk-empty">{{ empty }}</p>
+{% endif %}

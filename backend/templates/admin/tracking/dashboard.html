@@ -1,0 +1,173 @@
+{% extends "admin/base_site.html" %}
+{% load static tracking %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'tracking/tracking.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'tracking/tracking.js' %}" defer></script>{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Tracking</div>{% endblock %}
+{% block content_title %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+
+{% block content %}
+<div class="tk">
+  <header class="tk-head">
+    <div>
+      <h1>Tracking</h1>
+      <p>Server, database and studios as of {{ now|date:"j M Y, H:i" }}. Storage and Cloudflare were measured {{ full.at|ago }}.</p>
+    </div>
+    <form method="post">{% csrf_token %}<button class="button">Measure now</button></form>
+    <a class="button tk-quiet" href="{% url 'admin:tracking_costitem_changelist' %}">Edit costs</a>
+    <a class="button tk-quiet" href="{% url 'admin:tracking_trackingsettings_changelist' %}">Prices and warnings</a>
+  </header>
+
+  <section aria-labelledby="tk-attention" class="tk-alerts">
+    <h2 id="tk-attention">Needs attention</h2>
+    {% if alerts %}
+    <ul>{% for a in alerts %}<li class="{% if a.serious %}bad{% else %}warn{% endif %}"><b>{% if a.serious %}Urgent{% else %}Check{% endif %}</b> <span>{{ a.text }}</span>{% if a.url %} <a href="{{ a.url }}">{{ a.link }}</a>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="tk-fine">Nothing. Everything measured is within your limits.</p>{% endif %}
+  </section>
+
+  <dl class="tk-tiles">
+    <div><dt>Monthly income</dt><dd>{{ income.monthly|rupees }}</dd><dd class="tk-sub">{{ income.paying }} paying studio{{ income.paying|pluralize }}</dd></div>
+    <div><dt>Expected cost this month</dt><dd>{{ costs.total|rupees }}</dd><dd class="tk-sub">{% if costs.entered %}{% if costs.left < 0 %}{{ costs.left|rupees }} short of income{% else %}{{ costs.left|rupees }} left from income{% endif %}{% else %}Without your server and other bills{% endif %}</dd></div>
+    <div><dt>Studios</dt><dd>{{ usage.studios.total|count }}</dd><dd class="tk-sub">{{ usage.studios_working|count }} worked in the last 30 days</dd></div>
+    <div><dt>Photos online</dt><dd>{{ usage.photos.ready|count }}</dd><dd class="tk-sub">{{ usage.photos.new|count }} added in 30 days</dd></div>
+    <div><dt>Stored files</dt><dd>{{ files.bytes|size }}</dd><dd class="tk-sub">{{ files.files|count }} files</dd></div>
+    <div><dt>Server disk</dt><dd>{{ server.disk_percent|percent }}</dd><dd class="tk-sub">{{ server.disk_free|size }} free</dd></div>
+  </dl>
+
+  <section aria-labelledby="tk-costs">
+    <h2 id="tk-costs">Costs and income</h2>
+    <div class="tk-two">
+      <div>
+        <table><caption>Expected cost this month</caption>
+          <thead><tr><th scope="col">Cost</th><th scope="col">From</th><th scope="col" class="n">A month</th></tr></thead>
+          <tbody>{% for c in costs.rows %}<tr><th scope="row">{% if c.id %}<a href="{% url 'admin:tracking_costitem_change' c.id %}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</th><td>{{ c.from }}{% if c.yearly %}, paid yearly{% endif %}{% if c.renews_on %}, renews {{ c.renews_on|date:"j M Y" }}{% endif %}</td><td class="n">{{ c.rupees|rupees }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th scope="row" colspan="2">Total</th><td class="n">{{ costs.total|rupees }}</td></tr></tfoot>
+        </table>
+        {% if not costs.entered %}<p class="tk-note">Your server, domain and email bills are not included. <a href="{% url 'admin:tracking_costitem_add' %}">Add a cost</a></p>{% endif %}
+        {% if costs.budget %}{% include "admin/tracking/meter.html" with label="Budget used" value=costs.budget_percent text=costs.budget_percent|percent warn=80 only %}{% endif %}
+      </div>
+      <div>
+        <table><caption>Income by plan</caption>
+          <thead><tr><th scope="col">Plan</th><th scope="col" class="n">Studios</th><th scope="col" class="n">A month</th></tr></thead>
+          <tbody>{% for p in income.plans %}<tr><th scope="row">{{ p.name }}</th><td class="n">{{ p.studios|count }}</td><td class="n">{{ p.monthly|rupees }}</td></tr>{% empty %}<tr><td colspan="3">No paying studios yet.</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th scope="row">Received this month</th><td></td><td class="n">{{ income.received|rupees }}</td></tr></tfoot>
+        </table>
+        <ul class="tk-facts">
+          <li><span>On a free trial</span><b>{{ income.trials|count }}</b></li>
+          <li><span>Trials ending within 7 days</span><b>{{ income.trials_ending|count }}</b></li>
+          <li><span>Payment due</span><b>{{ income.overdue|count }}</b></li>
+          <li><span>Cancelling at the end of the period</span><b>{{ income.leaving|count }}</b></li>
+          <li><span>Trial or plan ended</span><b>{{ income.ended|count }}</b></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tk-server">
+    <h2 id="tk-server">Server</h2>
+    <div class="tk-three">
+      {% include "admin/tracking/meter.html" with label="Processor" value=server.cpu_percent text=server.cpu_percent|percent warn=85 only %}
+      {% include "admin/tracking/meter.html" with label="Memory" value=server.memory_percent text=server.memory_percent|percent warn=prices.memory_warning only %}
+      {% include "admin/tracking/meter.html" with label="Disk" value=server.disk_percent text=server.disk_percent|percent warn=prices.disk_warning only %}
+    </div>
+    <ul class="tk-facts tk-row">
+      <li><span>Processors</span><b>{{ server.cpus|default:"–" }}</b></li>
+      <li><span>Load, last minute</span><b>{{ server.load|default_if_none:"–"|floatformat:2 }}</b></li>
+      <li><span>Memory free</span><b>{{ server.memory_free|size }} of {{ server.memory_total|size }}</b></li>
+      <li><span>Disk free</span><b>{{ server.disk_free|size }} of {{ server.disk_total|size }}</b></li>
+      <li><span>Memory of the web app</span><b>{{ server.app_memory|size }}</b></li>
+      <li><span>Running for</span><b>{{ server.uptime|duration }}</b></li>
+    </ul>
+    <div class="tk-three">
+      {% include "admin/tracking/chart.html" with chart=charts.cpu empty="Processor history appears after two hourly measurements." only %}
+      {% include "admin/tracking/chart.html" with chart=charts.memory empty="Memory history appears after two hourly measurements." only %}
+      {% include "admin/tracking/chart.html" with chart=charts.disk empty="Disk history appears after two hourly measurements." only %}
+    </div>
+    <h3>Background jobs and backups</h3>
+    <ul class="tk-facts tk-row">
+      <li><span>Worker last seen</span><b>{{ jobs.last_seen|ago }}</b></li>
+      <li><span>Jobs waiting</span><b>{{ jobs.waiting|count }}</b></li>
+      <li><span>Jobs running</span><b>{{ jobs.running|count }}</b></li>
+      <li><span>Last database backup</span><b>{% if backup %}{{ backup.at|ago }}, {{ backup.data.bytes|size }}{% else %}none reported{% endif %}</b></li>
+    </ul>
+    {% if jobs.failed %}<table><caption>Jobs that failed in the last 7 days</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col" class="n">Times</th><th scope="col">Last</th></tr></thead>
+      <tbody>{% for j in jobs.failed %}<tr><th scope="row">{{ j.name }}</th><td class="n">{{ j.n|count }}</td><td>{{ j.at|date:"j M, H:i" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  </section>
+
+  <section aria-labelledby="tk-storage">
+    <h2 id="tk-storage">Storage and Cloudflare R2</h2>
+    <div class="tk-two">
+      <div>
+        <table class="tk-bars"><caption>What the files are</caption>
+          <thead><tr><th scope="col">Kind</th><th scope="col"><span class="visually-hidden">Share</span></th><th scope="col" class="n">Size</th><th scope="col" class="n">Files</th></tr></thead>
+          <tbody>{% for p in parts %}<tr><th scope="row">{{ p.name }}</th><td class="tk-barcell"><i style="width:{{ p.share|bar }}%"></i></td><td class="n">{{ p.bytes|size }}</td><td class="n">{{ p.files|count }}</td></tr>{% empty %}<tr><td colspan="4">Not measured yet. Press Measure now.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <div>{% include "admin/tracking/chart.html" with chart=charts.files empty="Storage history appears after two days." only %}</div>
+    </div>
+    <div class="tk-scroll" tabindex="0" role="region" aria-label="Free allowance table"><table><caption>Free allowance and cost this month</caption>
+      <thead><tr><th scope="col">Use</th><th scope="col" class="n">So far</th><th scope="col" class="n">Expected by month end</th><th scope="col" class="n">Free</th><th scope="col" class="n">Of free</th><th scope="col" class="n">Cost</th></tr></thead>
+      <tbody>{% for l in r2 %}<tr><th scope="row">{{ l.name }}</th><td class="n">{{ l.used|amount:l.kind }}</td><td class="n">{{ l.expected|amount:l.kind }}</td><td class="n">{{ l.free|amount:l.kind }}</td><td class="n">{{ l.percent|percent }}</td><td class="n">{% if l.expected is None %}–{% else %}{{ l.rupees|rupees }}{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if cloudflare %}
+    <div class="tk-two">
+      <table><caption>Buckets in the Cloudflare account</caption>
+        <thead><tr><th scope="col">Bucket</th><th scope="col" class="n">Size</th><th scope="col" class="n">Files</th></tr></thead>
+        <tbody>{% for name, b in cloudflare.buckets.items %}<tr><th scope="row">{{ name }}</th><td class="n">{{ b.bytes|size }}</td><td class="n">{{ b.objects|count }}</td></tr>{% endfor %}</tbody></table>
+      <table><caption>Requests this month</caption>
+        <thead><tr><th scope="col">Request</th><th scope="col" class="n">Times</th></tr></thead>
+        <tbody>{% for name, n in cloudflare.actions.items %}<tr><th scope="row">{{ name }}</th><td class="n">{{ n|count }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    {% elif not cloudflare_ready %}<p class="tk-note">Request counts come from Cloudflare. To show them, set CLOUDFLARE_API_TOKEN on the server; docs/tracking.md has the steps. Until then the cost covers storage only.</p>{% endif %}
+  </section>
+
+  <section aria-labelledby="tk-database">
+    <h2 id="tk-database">Database</h2>
+    <ul class="tk-facts tk-row">
+      <li><span>Size</span><b>{{ database.bytes|size }}</b></li>
+      <li><span>Connections</span><b>{{ database.connections }} of {{ database.max_connections }}</b></li>
+      <li><span>Reads answered from memory</span><b>{{ database.cache_percent|percent }}</b></li>
+      <li><span>Deadlocks</span><b>{{ database.deadlocks|count }}</b></li>
+      <li><span>PostgreSQL</span><b>{{ database.version }}</b></li>
+    </ul>
+    <div class="tk-two">
+      <table><caption>Largest tables</caption>
+        <thead><tr><th scope="col">Table</th><th scope="col" class="n">Rows</th><th scope="col" class="n">Size</th><th scope="col" class="n">Of it indexes</th></tr></thead>
+        <tbody>{% for t in database.tables %}<tr><th scope="row">{{ t.name }}</th><td class="n">{{ t.rows|count }}</td><td class="n">{{ t.bytes|size }}</td><td class="n">{{ t.index_bytes|size }}</td></tr>{% endfor %}</tbody></table>
+      <div>{% include "admin/tracking/chart.html" with chart=charts.database empty="Database history appears after two days." only %}</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tk-use">
+    <h2 id="tk-use">Use of the app</h2>
+    <div class="tk-two">
+      <ul class="tk-facts">
+        <li><span>New studios in 30 days</span><b>{{ usage.studios.new|count }}</b></li>
+        <li><span>People with a studio login</span><b>{{ usage.people|count }}</b></li>
+        <li><span>Events open, and archived</span><b>{{ usage.events|count }}, {{ usage.events_archived|count }}</b></li>
+        <li><span>Events created in 30 days</span><b>{{ usage.events_new|count }}</b></li>
+        <li><span>Client logins made</span><b>{{ usage.clients|count }}</b></li>
+        <li><span>Clients who signed in, 30 days</span><b>{{ usage.clients_seen|count }}</b></li>
+        <li><span>Photos selected by clients</span><b>{{ usage.selections|count }}</b></li>
+        <li><span>Selections submitted</span><b>{{ usage.submissions|count }}</b></li>
+        <li><span>Photos that failed to upload</span><b>{{ usage.photos.failed|count }}</b></li>
+        {% if "listings" in usage %}<li><span>Products listed, and enquiries</span><b>{{ usage.listings|count }}, {{ usage.enquiries|count }}</b></li>{% endif %}
+        {% if "albums" in usage %}<li><span>Album designs</span><b>{{ usage.albums|count }}</b></li>{% endif %}
+        <li><span>Open sign-in sessions</span><b>{{ usage.sessions|count }}</b></li>
+      </ul>
+      <div>{% include "admin/tracking/chart.html" with chart=charts.photos empty="" only %}</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tk-studios">
+    <h2 id="tk-studios">Studios</h2>
+    <p class="tk-note">Largest storage first. Open a studio to change it or switch it off.</p>
+    <div class="tk-scroll" tabindex="0" role="region" aria-label="Studios table"><table>
+      <thead><tr><th scope="col">Studio</th><th scope="col">Plan</th><th scope="col">State</th><th scope="col" class="n">Open events</th><th scope="col" class="n">Photos</th><th scope="col" class="n">Storage</th><th scope="col">Last activity</th></tr></thead>
+      <tbody>{% for s in studios %}<tr><th scope="row"><a href="{% url 'admin:studios_studio_change' s.id %}">{{ s.name }}</a></th><td>{{ s.plan|default:"–" }}</td><td>{% if s.active %}{{ s.state|capfirst|default:"–" }}{% else %}Switched off{% endif %}</td><td class="n">{{ s.events|count }}</td><td class="n">{{ s.photos|count }}</td><td class="n">{{ s.bytes|size }}</td><td>{{ s.seen|ago }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}
