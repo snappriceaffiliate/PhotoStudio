@@ -42,7 +42,7 @@ export function PageEditor() {
   if (!page) return error ? <FormMessage error={error} /> : <SkeletonPage label="Loading your page…" side={false} />;
   return (
     <>
-      <p className="muted settings-intro">A page to put in your Instagram bio and send to couples. Enquiries from it arrive in your Clients list.</p>
+      <p className="muted settings-intro">A page to put in your Instagram bio and send to couples. Enquiries from it arrive in your Clients list. A live page is also listed under <Link to="/studios">Studios</Link> on PickSnap, and lets you post in the <Link to="/community">community</Link>.</p>
       <Publish page={page} studio={user!.studio?.name ?? ''} onChange={setPage} />
       <Photos page={page} onChange={setPage} />
       <Words page={page} onChange={setPage} />

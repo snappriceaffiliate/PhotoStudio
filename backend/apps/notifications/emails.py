@@ -333,3 +333,24 @@ def enquiry_email(owner, booking, occasion, date, venue) -> None:
     )
     body.reply_to = booking.email
     _queue(owner.email, subject, body)
+
+
+def community_report_email(kind, item, reason, hidden) -> None:
+    """Tell PickSnap that something in the community was reported."""
+    subject = f"Community {kind} {'hidden after reports' if hidden else 'reported'}"
+    _queue(
+        CONTACT_EMAIL,
+        subject,
+        _compose(
+            subject,
+            heading=subject,
+            paragraphs=[
+                f"By {item.studio or item.member}: {item.text[:300] or '(photos only)'}",
+                f"Reason given: {reason or 'none'}",
+                "It is hidden until you check it. Untick Hidden and tick Approved to bring it back."
+                if hidden
+                else "It is still visible. Tick Hidden to remove it, or Approved if it is fine.",
+            ],
+            button=(f"Check the {kind}", f"{settings.APP_URL}/admin/community/{kind}/{item.pk}/"),
+        ),
+    )

@@ -1,0 +1,29 @@
+/* Photos in full-width bands. --ratio is a photo's width divided by its height. */
+.mosaic { container-type: inline-size; display: grid; gap: var(--mosaic-gap, 10px); }
+.mosaic-band { display: flex; gap: var(--mosaic-gap, 10px); aspect-ratio: var(--band); }
+.mosaic-band.flip { flex-direction: row-reverse; }
+.mosaic-stack { flex: var(--ratio) 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--mosaic-gap, 10px); }
+.mosaic-stack .mosaic-tile { flex: calc(1 / var(--ratio)) 1 0; width: 100%; }
+button.mosaic-tile { flex: var(--ratio) 1 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--mosaic-radius, 14px); overflow: hidden; background: var(--primary-soft); cursor: zoom-in; }
+button.mosaic-tile:hover { background: var(--primary-soft); }
+.mosaic-tile img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transition: transform 0.5s var(--ease); }
+.mosaic-tile:hover img { transform: scale(1.025); }
+
+/* In a narrow space: the first photo across, the other two side by side. */
+@container (max-width: 520px) {
+  .mosaic-band.of-3 { flex-flow: row wrap; aspect-ratio: auto; }
+  .mosaic-band.of-3 > .mosaic-tile { flex: var(--ratio) 1 30%; aspect-ratio: max(var(--ratio), 0.75); }
+  .mosaic-band.of-3 > .mosaic-tile:first-child { flex-basis: 100%; aspect-ratio: max(var(--ratio), 1); }
+  .mosaic-band.of-3 > .mosaic-stack { flex: 1 1 100%; flex-direction: row; }
+  .mosaic-stack .mosaic-tile { flex: var(--ratio) 1 0; aspect-ratio: max(var(--ratio), 0.75); }
+}
+
+.viewer { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(14, 10, 8, 0.96); outline: none; animation: fade 0.18s ease-out; touch-action: pan-y pinch-zoom; }
+.viewer img { max-width: min(100vw, 1800px); max-height: 100dvh; object-fit: contain; grid-area: 1 / 1; pointer-events: none; animation: fade 0.18s ease-out; }
+.viewer-count { position: absolute; left: 20px; top: 20px; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(14, 10, 8, 0.6); color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
+button.viewer-button { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgba(14, 10, 8, 0.6); color: #fff; }
+button.viewer-button:hover { background: rgba(255, 255, 255, 0.2); }
+.viewer-button:focus-visible { outline-color: #fff; }
+.viewer-button.close { top: 12px; right: 12px; }
+.viewer-button.prev { left: 12px; top: calc(50% - 24px); }
+.viewer-button.next { right: 12px; top: calc(50% - 24px); }

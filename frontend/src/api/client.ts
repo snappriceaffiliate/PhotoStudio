@@ -56,11 +56,16 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   return data as T;
 }
 
-/** POST a file as multipart form data (the browser sets the boundary header). */
+/** POST a file as multipart form data. */
 export async function apiUpload<T = unknown>(path: string, field: string, file: Blob, filename: string): Promise<T> {
-  await ensureCsrf();
   const form = new FormData();
   form.append(field, file, filename);
+  return apiForm<T>(path, form);
+}
+
+/** POST a multipart form (the browser sets the boundary header). */
+export async function apiForm<T = unknown>(path: string, form: FormData): Promise<T> {
+  await ensureCsrf();
   const response = await fetch(`/api/v1${path}`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'X-CSRFToken': csrfToken() },

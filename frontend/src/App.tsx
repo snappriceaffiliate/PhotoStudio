@@ -25,6 +25,9 @@ const SpikePage = import.meta.env.DEV ? lazy(() => import('./spike/SpikePage')) 
 const HomePage = lazy(() => import('./pages/HomePage'));
 // A studio's public page, for couples.
 const PublicStudioPage = lazy(() => import('./studio-page/PublicStudioPage'));
+// Open to everyone: posts by studios and visitors, and the list of studios.
+const CommunityPage = lazy(() => import('./community/CommunityPage'));
+const StudiosPage = lazy(() => import('./community/StudiosPage'));
 
 export default function App() {
   return (
@@ -37,6 +40,9 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/s/:slug" element={<Suspense fallback={<Loading />}><PublicStudioPage /></Suspense>} />
+      <Route path="/community" element={<Suspense fallback={<Loading />}><CommunityPage /></Suspense>} />
+      <Route path="/community/:postId" element={<Suspense fallback={<Loading />}><CommunityPage /></Suspense>} />
+      <Route path="/studios" element={<Suspense fallback={<Loading />}><StudiosPage /></Suspense>} />
       <Route path="/gallery/login" element={<ClientLoginPage />} />
       <Route path="/gallery" element={<GalleryPage />} />
       <Route element={<StudioLayout />}>

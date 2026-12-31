@@ -11,6 +11,7 @@ import { useGSAP } from '@gsap/react';
 import { api } from '../api/client';
 import { CONTACT_EMAIL, HeartIcon, Logo } from '../components/Brand';
 import { whenMotionAllowed } from '../components/motion';
+import { CommunityPreview, TopStudios } from '../community/HomeSections';
 import brideRed800 from '../assets/home/bride-red-800.webp';
 import brideRed1400 from '../assets/home/bride-red-1400.webp';
 import coupleDark800 from '../assets/home/couple-dark-800.webp';
@@ -160,9 +161,11 @@ export function HomePage() {
         <div className="home-nav-inner">
           <Link to="/" className="home-logo" aria-label="PickSnap home"><Logo size={28} onDark /></Link>
           <nav aria-label="Home page">
-            <a href="#how">How it works</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#faq">Questions</a>
+            <Link to="/studios">Studios</Link>
+            <Link to="/community">Community</Link>
+            <a className="wide-only" href="#how">How it works</a>
+            <a className="wide-only" href="#pricing">Pricing</a>
+            <a className="wide-only" href="#faq">Questions</a>
           </nav>
           <div className="home-nav-actions">
             <Link to="/login" className="home-login">Log in</Link>
@@ -236,6 +239,8 @@ export function HomePage() {
           </figure>
         </section>
 
+        <TopStudios />
+
         <section className="feature-band reveal" aria-labelledby="features-title">
           <div className="feature-photo">
             <Photo small={mehendi1000} large={mehendi2000} sw={1000} lw={2000} sizes="(min-width: 960px) 50vw, 100vw" alt="A bride’s and groom’s hands held together, covered in mehendi" />
@@ -253,6 +258,8 @@ export function HomePage() {
             </ul>
           </div>
         </section>
+
+        <CommunityPreview />
 
         <section id="pricing" className="home-section reveal" aria-labelledby="pricing-title">
           <div className="home-wrap">
@@ -323,6 +330,8 @@ export function HomePage() {
           <Logo size={24} onDark animate={false} />
           <p>Questions? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
           <nav aria-label="Account">
+            <Link to="/studios">Studios</Link>
+            <Link to="/community">Community</Link>
             <Link to="/login">Log in</Link>
             <Link to="/signup">Create a studio account</Link>
           </nav>

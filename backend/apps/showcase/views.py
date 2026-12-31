@@ -126,7 +126,7 @@ class PublishView(APIView):
         return Response(editor_data(request.studio_id))
 
 
-def _open_webp(data: bytes) -> Image.Image:
+def open_webp(data: bytes) -> Image.Image:
     """Decode the upload, refusing anything that is not a WebP of a sensible size. The size
     is read from the header first, so a tiny file cannot unpack into a huge image."""
     if not storage.is_webp(data[:12]):
@@ -161,7 +161,7 @@ class PagePhotosView(APIView):
         if upload.size > PHOTO_MAX_BYTES:
             raise ValidationError({"photo": ["The photo must be under 450 KB after resizing."]})
         data = upload.read()
-        image = _open_webp(data)
+        image = open_webp(data)
         photos = PagePhoto.objects.for_studio(request.studio_id)
         with transaction.atomic():
             Studio.objects.select_for_update().get(pk=request.studio_id)  # one upload at a time

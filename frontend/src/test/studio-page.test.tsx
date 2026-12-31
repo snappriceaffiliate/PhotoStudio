@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** A studio's public page, its enquiry form, and the owner's editor. */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { answerConfirm, callsTo, installBrowserMocks, mockApi, owner, press, renderApp, reply, session, staff, typeInto } from './harness';
 
@@ -31,7 +31,7 @@ describe('what a couple sees', () => {
     renderApp('/s/lens');
     expect(await screen.findByRole('heading', { level: 1, name: 'Marigold' })).toBeTruthy();
     expect(screen.getByText('₹45,000')).toBeTruthy();
-    expect(screen.getByText('Wedding films, Drone')).toBeTruthy();
+    expect(screen.getByText('Wedding films').tagName).toBe('LI');
     expect(screen.getByText('marigold.in')).toBeTruthy();
     // Without a colour of its own the page keeps ours: .branded would leave the buttons with none.
     expect(document.querySelector('.branded')).toBeNull();
@@ -44,6 +44,30 @@ describe('what a couple sees', () => {
     expect(callsTo(calls, 'POST', `${PUBLIC}/enquiries`)[0].body).toMatchObject({
       name: 'Priya', phone: '98765 43210', occasion: 'Wedding', venue: 'Madurai', date: null, company: '',
     });
+  });
+
+  it('opens the photos full screen, by arrow keys too', async () => {
+    mockApi({ ...session().routes, [`GET ${PUBLIC}`]: { ...shown, photos: ['p1', 'p2', 'p3', 'p4', 'p5'].map(photo) } });
+    renderApp('/s/lens');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open photo 4 by Marigold' }));
+    const viewer = screen.getByRole('dialog', { name: 'Photos by Marigold' });
+    expect(within(viewer).getByRole('img').getAttribute('src')).toBe('/p4.webp');
+    fireEvent.keyDown(viewer, { key: 'ArrowRight' });
+    expect(within(viewer).getByText('5 of 5')).toBeTruthy();
+    fireEvent.keyDown(viewer, { key: 'ArrowRight' });
+    expect(within(viewer).getByText('1 of 5')).toBeTruthy();
+    fireEvent.keyDown(viewer, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the extra boxes when the mistake is in one of them', async () => {
+    mockApi({ ...session().routes, [`GET ${PUBLIC}`]: shown, [`POST ${PUBLIC}/enquiries`]: () => reply(400, { email: ['Enter a valid email address.'] }) });
+    renderApp('/s/lens');
+    await screen.findByLabelText('Your name');
+    expect(document.querySelector('details')!.open).toBe(false);
+    press('Send enquiry');
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
+    expect(document.querySelector('details')!.open).toBe(true);
   });
 
   it('points at the mistake and keeps what was typed', async () => {

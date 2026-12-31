@@ -34,6 +34,10 @@ class StudioPage(TenantModel):
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(100_000_000)]
     )
 
+    featured = models.BooleanField(
+        default=False, help_text="Shown first in Top studios. Only PickSnap sets this."
+    )
+
     class Meta:
         constraints = [models.UniqueConstraint(fields=["studio"], name="page_per_studio")]
 

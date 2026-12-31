@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.clients",
     "apps.bookings",
     "apps.showcase",
+    "apps.community",
     "apps.audit",
     "apps.billing",
     "apps.notifications",
@@ -190,6 +191,10 @@ REST_FRAMEWORK = {
             "password_change": (10, "hour"),
             # Many Indian phones share one address, so this only stops obvious floods.
             "enquiry_ip": (20, "hour"),
+            "google_login_ip": (60, "hour"),
+            "community_post": (10, "day"),
+            "community_comment": (120, "hour"),
+            "community_report": (30, "day"),
         }.items()
     },
     # Hosting platforms add one proxy hop; the client IP is the last X-Forwarded-For entry.
@@ -228,6 +233,11 @@ MAX_HQ_BYTES = 400 * 1024
 CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
 # Importing from shared Google Drive folders. Empty: the import option is hidden.
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
+# "Continue with Google" for community visitors. Empty hides the button (docs/community.md).
+GOOGLE_LOGIN_CLIENT_ID = os.environ.get("GOOGLE_LOGIN_CLIENT_ID", "")
+GOOGLE_LOGIN_CLIENT_SECRET = os.environ.get("GOOGLE_LOGIN_CLIENT_SECRET", "")
+# A pretend visitor, to try the community without Google. Never outside DEBUG.
+COMMUNITY_TEST_LOGIN = DEBUG and env_bool("COMMUNITY_TEST_LOGIN", True)
 SIGNED_URL_SECONDS = 15 * 60
 # Upper bound on photos in one event, until plan limits arrive with billing (Sprint 4).
 MAX_PHOTOS_PER_EVENT = int(os.environ.get("MAX_PHOTOS_PER_EVENT", "15000"))
