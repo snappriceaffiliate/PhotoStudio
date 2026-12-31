@@ -71,6 +71,7 @@ const initialsOf = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 
 const NAV_ICONS = {
+  clients: <><rect x="4" y="5.5" width="16" height="14" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14.5h5" /></>,
   events: <><rect x="4" y="5" width="16" height="14" rx="3" /><circle cx="9.5" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3 3 2-2 4.5 4.5" /></>,
   staff: <><circle cx="9" cy="9" r="3" /><circle cx="16.5" cy="10" r="2.5" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M14.5 15.2A4.5 4.5 0 0 1 21 19" /></>,
   billing: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="M3.5 10h17M7 14.5h3" /></>,
@@ -123,6 +124,7 @@ export function StudioLayout() {
             <span className="studio-title">{user.studio.name}</span>
           </Link>
           <nav aria-label="Main">
+            <NavLink to="/clients"><NavIcon name="clients" />Clients</NavLink>
             <NavLink to="/events"><NavIcon name="events" />Events</NavLink>
             {user.role === 'owner' && <NavLink to="/staff"><NavIcon name="staff" />Staff</NavLink>}
             <NavLink to="/billing"><NavIcon name="billing" />Billing</NavLink>

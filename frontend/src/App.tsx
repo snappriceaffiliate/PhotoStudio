@@ -12,6 +12,9 @@ import { ProfilePage } from './pages/ProfilePage';
 import { RemindersPage } from './pages/RemindersPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ThemePage } from './pages/ThemePage';
+import { ClientPage } from './clients/ClientPage';
+import { ClientsPage } from './clients/ClientsPage';
+import { ReceiptPage } from './clients/ReceiptPage';
 import { EventsPage, StaffPage } from './pages/StudioPages';
 
 // The Sprint 0 spike page is only bundled into development builds.
@@ -35,6 +38,9 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:eventId" element={<EventPage />} />
         <Route path="/events/:eventId/photos" element={<EventPhotosPage />} />
+        <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/clients/:clientId" element={<ClientPage />} />
+        <Route path="/clients/:clientId/receipts/:paymentId" element={<ReceiptPage />} />
         <Route path="/staff" element={<StaffPage />} />
         <Route path="/reminders" element={<RemindersPage />} />
         <Route path="/billing" element={<BillingPage />} />

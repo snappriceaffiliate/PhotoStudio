@@ -19,6 +19,8 @@ export interface User {
   full_name: string;
   role: 'owner' | 'staff' | '';
   email_verified: boolean;
+  /** The owner, and staff the owner allowed, see clients' prices and payments. */
+  sees_payments?: boolean;
   studio: Studio | null;
   billing: BillingSummary | null;
   /** How sharing works on this server. Missing (older servers) means email sharing is on. */

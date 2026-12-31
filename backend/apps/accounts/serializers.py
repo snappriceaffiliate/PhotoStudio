@@ -16,10 +16,11 @@ class StudioSummarySerializer(serializers.Serializer):
 class MeSerializer(serializers.ModelSerializer):
     studio = StudioSummarySerializer(allow_null=True)
     email_verified = serializers.BooleanField()
+    sees_payments = serializers.BooleanField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "role", "email_verified", "studio"]
+        fields = ["id", "email", "full_name", "role", "email_verified", "sees_payments", "studio"]
 
 
 class SignupSerializer(serializers.Serializer):
@@ -92,6 +93,7 @@ class StaffSerializer(serializers.ModelSerializer):
             "full_name",
             "role",
             "is_active",
+            "can_see_payments",
             "email_verified",
             "has_password",
             "date_joined",

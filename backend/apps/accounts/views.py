@@ -257,6 +257,25 @@ class StaffListView(APIView):
 class StaffDetailView(APIView):
     permission_classes = [IsStudioOwner]
 
+    def patch(self, request, pk):
+        """PATCH {can_see_payments: true or false}."""
+        member = User.objects.filter(pk=pk, studio_id=request.user.studio_id).first()
+        if member is None or member.is_owner:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        data = StaffSerializer(member, data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        allowed = data.validated_data.get("can_see_payments", member.can_see_payments)
+        if allowed != member.can_see_payments:
+            member.can_see_payments = allowed
+            member.save(update_fields=["can_see_payments"])
+            record(
+                request,
+                "staff.payments_on" if allowed else "staff.payments_off",
+                detail=member.email,
+                studio_id=request.user.studio_id,
+            )
+        return Response(StaffSerializer(member).data)
+
     def delete(self, request, pk):
         member = User.objects.filter(pk=pk, studio_id=request.user.studio_id).first()
         if member is None:

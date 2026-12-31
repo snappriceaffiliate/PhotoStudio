@@ -114,11 +114,11 @@ export const billing = {
 };
 
 export const owner = {
-  id: 'u1', email: 'owner@lens.test', full_name: 'Owner One', role: 'owner', email_verified: true,
+  id: 'u1', email: 'owner@lens.test', full_name: 'Owner One', role: 'owner', email_verified: true, sees_payments: true,
   studio: { id: 's1', name: 'Lens and Light', slug: 'lens' }, billing,
 };
 
-export const staff = { ...owner, id: 'u2', email: 'staff@lens.test', full_name: 'Staff One', role: 'staff' };
+export const staff = { ...owner, id: 'u2', email: 'staff@lens.test', full_name: 'Staff One', role: 'staff', sees_payments: false };
 
 /** `me` answers: logged out until a login or signup call flips `session.user`. */
 export function session(user: unknown = null) {

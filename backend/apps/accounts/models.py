@@ -49,6 +49,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(max_length=10, choices=Role.choices, blank=True)
     email_verified_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    can_see_payments = models.BooleanField(
+        default=False, help_text="Staff only: may see and record clients' payments."
+    )
     is_staff = models.BooleanField(default=False, help_text="Platform admin: can use Django admin.")
     date_joined = models.DateTimeField(default=timezone.now)
 
@@ -74,6 +77,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_owner(self) -> bool:
         return self.role == self.Role.OWNER
+
+    @property
+    def sees_payments(self) -> bool:
+        return self.is_owner or self.can_see_payments
 
     @property
     def email_verified(self) -> bool:

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.events",
     "apps.photos",
     "apps.clients",
+    "apps.bookings",
     "apps.audit",
     "apps.billing",
     "apps.notifications",

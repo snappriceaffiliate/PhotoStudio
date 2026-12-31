@@ -28,6 +28,7 @@ interface StaffMember {
   full_name: string;
   role: 'owner' | 'staff';
   is_active: boolean;
+  can_see_payments?: boolean;
   has_password: boolean;
 }
 
@@ -207,6 +208,17 @@ export function StaffPage() {
     reload();
   }
 
+  async function allowPayments(member: StaffMember, allowed: boolean) {
+    setTurnOnError('');
+    try {
+      await api(`/staff/${member.id}`, { method: 'PATCH', body: { can_see_payments: allowed } });
+      setNotice(`${member.full_name} ${allowed ? 'can now see client payments' : 'can no longer see client payments'}.`);
+      reload();
+    } catch (err) {
+      setTurnOnError(err instanceof ApiError ? err.message : 'Could not change that. Try again.');
+    }
+  }
+
   const [turnOnError, setTurnOnError] = useState('');
   async function turnOn(member: StaffMember) {
     setTurnOnError('');
@@ -258,6 +270,12 @@ export function StaffPage() {
                   <div className="person-text">
                     <strong>{m.full_name}</strong>
                     <span className="muted">{m.email}</span>
+                    {m.role === 'staff' && m.is_active && (
+                      <label className="check person-check">
+                        <input type="checkbox" checked={!!m.can_see_payments} onChange={(e) => allowPayments(m, e.target.checked)} />
+                        <span>Can see client payments</span>
+                      </label>
+                    )}
                   </div>
                   <span className={m.role === 'owner' ? 'role-pill owner' : 'role-pill'}>{m.role === 'owner' ? 'Owner' : 'Staff'}</span>
                   <span className={`status state-${state.toLowerCase()}`}>{state}</span>
