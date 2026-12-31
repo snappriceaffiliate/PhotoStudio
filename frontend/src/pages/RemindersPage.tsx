@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormMessage } from '../components/Form';
+import { PaymentReminders } from '../clients/PaymentReminders';
 import { SkeletonRows } from '../components/Skeletons';
 import { formatPhone, reminderText, whatsappLink } from '../share/whatsapp';
 
@@ -80,12 +81,15 @@ export function RemindersPage() {
       <div className="page-header">
         <div>
           <h1>Reminders</h1>
-          <p className="muted">
-            Clients who have not submitted their selection. A reminder is suggested 2 days after sharing, then every
-            3 days (up to {max}), and the day before a gallery closes. We also email you each morning when someone is due.
-          </p>
+          <p className="muted">We also email you in the morning when someone is due.</p>
         </div>
       </div>
+      {user?.sees_payments && <PaymentReminders />}
+      <h2 className="reminder-title">Photo selection</h2>
+      <p className="muted">
+        Clients who have not submitted their selection. A reminder is suggested 2 days after sharing, then every
+        3 days (up to {max}), and the day before a gallery closes.
+      </p>
       <FormMessage error={error} success={notice} />
       {data === null && !error && <SkeletonRows label="Loading reminders…" />}
       {data && data.count === 0 && (

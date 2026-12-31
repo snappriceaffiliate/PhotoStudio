@@ -14,6 +14,7 @@ class PlanAdmin(admin.ModelAdmin):
         "max_photos_per_event",
         "max_staff",
         "custom_branding",
+        "payment_reminders",
         "razorpay_plan_id",
         "is_public",
     ]

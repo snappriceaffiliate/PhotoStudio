@@ -25,6 +25,9 @@ class Plan(TimestampedModel):
     custom_branding = models.BooleanField(
         default=True, help_text="Studio logo and colour in client galleries."
     )
+    payment_reminders = models.BooleanField(
+        default=True, help_text="Emails payment reminders to the studio's clients automatically."
+    )
     razorpay_plan_id = models.CharField(
         max_length=40, blank=True, help_text="Set by sync_razorpay_plans."
     )
@@ -45,6 +48,7 @@ class Limits:
     max_photos_per_event: int
     max_staff: int
     custom_branding: bool = True
+    payment_reminders: bool = True
 
 
 class TrialSettings(models.Model):
@@ -189,7 +193,12 @@ class Subscription(TenantModel):
             return trial_limits()
         p = self.plan
         return Limits(
-            p.name, p.max_active_events, p.max_photos_per_event, p.max_staff, p.custom_branding
+            p.name,
+            p.max_active_events,
+            p.max_photos_per_event,
+            p.max_staff,
+            p.custom_branding,
+            p.payment_reminders,
         )
 
     def access(self, now: datetime | None = None) -> Access:

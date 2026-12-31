@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.bookings.models import Booking, ReceiptCounter
-from apps.bookings.views import rupees
+from apps.bookings.money import rupees
 from apps.core import tenancy
 from apps.events.models import Event
 
@@ -277,6 +277,7 @@ class TestOverview:
             "overdue_clients": 1,
             "due_soon": 60000,
             "due_soon_days": 7,
+            "reminders_due": 1,
         }
 
     def test_same_number_of_queries_for_more_clients(self, api, studio):

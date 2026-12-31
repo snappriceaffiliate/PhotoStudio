@@ -37,6 +37,7 @@ class Booking(TenantModel):
     event = models.OneToOneField(
         "events.Event", null=True, blank=True, on_delete=models.SET_NULL, related_name="booking"
     )
+    reminders_paused = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -136,3 +137,43 @@ class ReceiptCounter(TenantModel):
         counter.last += 1
         counter.save(update_fields=["last", "updated_at"])
         return counter.last
+
+
+class PaymentSettings(TenantModel):
+    """How clients pay this studio, and whether PickSnap may email them reminders."""
+
+    upi_id = models.CharField(max_length=100, blank=True)
+    email_clients = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["studio"], name="payment_settings_per_studio")
+        ]
+
+    @classmethod
+    def for_studio(cls, studio_id) -> "PaymentSettings":
+        """The studio's row, or an unsaved one with the defaults."""
+        return cls.objects.filter(studio_id=studio_id).first() or cls(studio_id=studio_id)
+
+
+class PaymentReminder(TenantModel):
+    """A reminder sent or skipped. Kept by due date, not by instalment, because saving a
+    payment plan replaces its rows. A reminder sent outside the schedule has no due date."""
+
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Email"
+        WHATSAPP = "whatsapp", "WhatsApp"
+        SKIPPED = "skipped", "Skipped"
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="reminders")
+    channel = models.CharField(max_length=8, choices=Channel.choices)
+    due_on = models.DateField(null=True, blank=True)
+    step = models.SmallIntegerField(null=True, blank=True, help_text="Days after the due date.")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["booking", "due_on", "step"], name="payment_reminder_once_per_step"
+            )
+        ]

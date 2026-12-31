@@ -72,12 +72,26 @@ export interface Client extends ClientRow {
   email: string;
   notes: string;
   payments: Payment[] | null;
+  reminders: ReminderState | null;
+}
+
+/** What to ask a client for about now: everything overdue or due within 3 days. */
+export interface Ask {
+  amount: number;
+  overdue: number;
+  lines: { due_on: string; amount: number; overdue: boolean }[];
+}
+
+export interface ReminderState {
+  paused: boolean;
+  ask: Ask | null;
+  sent: { id: string; channel: 'email' | 'whatsapp' | 'skipped'; at: string }[];
 }
 
 export interface Overview {
   week: { booking: string; client_name: string; name: string; date: string; venue: string }[];
   waiting_for_selection: number;
-  money: { to_collect: number; overdue: number; overdue_clients: number; due_soon: number; due_soon_days: number } | null;
+  money: { to_collect: number; overdue: number; overdue_clients: number; due_soon: number; due_soon_days: number; reminders_due?: number } | null;
 }
 
 export const METHODS = { upi: 'UPI', cash: 'Cash', bank: 'Bank transfer', card: 'Card', cheque: 'Cheque' };
@@ -109,6 +123,24 @@ export function receiptText(r: { clientName: string; studioName: string; payment
     `*Date:* ${formatDay(r.payment.received_on)}`,
     `*Paid by:* ${METHODS[r.payment.method]}`,
     `*Balance now:* ${r.balance ? rupees(r.balance) : 'Nil, paid in full'}`,
+    '',
+    `— ${bold(r.studioName)}`,
+  ].join('\n');
+}
+
+/** Polite, with the amounts and dates, where to pay, and a way out if it is already paid. */
+export function reminderMessage(r: { clientName: string; studioName: string; ask: Ask; upiId: string }): string {
+  const [first, ...rest] = r.ask.lines;
+  const when = (line: Ask['lines'][number]) => `${line.overdue ? 'was' : 'is'} due on ${formatDay(line.due_on)}`;
+  return [
+    `Hello ${r.clientName}, a gentle reminder about your booking with us.`,
+    '',
+    ...(rest.length
+      ? [...r.ask.lines.map((l) => `• ${rupees(l.amount)} ${when(l)}`), `*Total:* ${rupees(r.ask.amount)}`]
+      : [`*${rupees(first.amount)}* ${when(first)}.`]),
+    ...(r.upiId ? ['', '*UPI ID*', r.upiId] : []),
+    '',
+    '> If you have already paid, please send us the payment details and ignore this message.',
     '',
     `— ${bold(r.studioName)}`,
   ].join('\n');

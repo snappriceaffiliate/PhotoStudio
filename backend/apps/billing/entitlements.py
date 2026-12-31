@@ -82,6 +82,15 @@ def require_branding(studio_id) -> Subscription:
     return sub
 
 
+def require_payment_reminders(studio_id) -> None:
+    sub = require_can_work(studio_id)
+    if not sub.limits.payment_reminders:
+        raise BillingBlocked(
+            f"Your {sub.limits.name} plan does not include automatic payment reminders. "
+            "Choose the Studio or Pro plan. You can still send them on WhatsApp yourself."
+        )
+
+
 def branding_allowed(studio_id) -> bool:
     return limits_for(studio_id).custom_branding
 

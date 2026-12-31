@@ -958,3 +958,10 @@ textarea.text { min-height: 90px; resize: vertical; }
   .receipt { border: 0; padding: 0; max-width: none; }
 }
 .person-check { margin: 4px 0 0; color: var(--muted); }
+
+/* ---------- Payment reminders ---------- */
+.reminder-title { margin: 32px 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+.reminder-title + p { margin: 0 0 16px; max-width: 70ch; }
+.reminder h3 { margin: 0 0 2px; font-size: 18px; }
+.reminder-none { padding: 16px 0; border-top: 1px solid var(--line); }
+.ahead-money dd a { color: #fff; }

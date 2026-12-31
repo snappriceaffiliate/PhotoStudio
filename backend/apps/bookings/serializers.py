@@ -1,9 +1,11 @@
+import re
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.core.validators import deliverable_email, single_line, whatsapp_number
 
-from .models import MAX_RUPEES, Booking, Function, Instalment, Payment
+from .models import MAX_RUPEES, Booking, Function, Instalment, Payment, PaymentSettings
 
 
 class Rupees(serializers.IntegerField):
@@ -98,4 +100,23 @@ class PaymentSerializer(serializers.ModelSerializer):
     def validate_received_on(self, value):
         if value > timezone.localdate():
             raise serializers.ValidationError("Choose today or an earlier date.")
+        return value
+
+
+UPI_ID = re.compile(r"^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,30}$")
+
+
+class PaymentSettingsSerializer(serializers.ModelSerializer):
+    upi_id = serializers.CharField(max_length=100, allow_blank=True, required=False)
+
+    class Meta:
+        model = PaymentSettings
+        fields = ["upi_id", "email_clients"]
+
+    def validate_upi_id(self, value):
+        value = value.strip()
+        if value and not UPI_ID.match(value):
+            raise serializers.ValidationError(
+                "Enter a UPI ID like yourstudio@okhdfcbank, not a phone number or link."
+            )
         return value

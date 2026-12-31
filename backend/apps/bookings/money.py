@@ -11,6 +11,16 @@ ORDER = [S.ENQUIRY, S.BOOKED, S.SHOT, S.SHARED, S.SELECTED, S.ALBUM, S.DELIVERED
 SOON = timedelta(days=7)
 
 
+def rupees(amount: int) -> str:
+    """12,34,567 grouping, as amounts are written in India."""
+    head, tail = str(amount)[:-3], str(amount)[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return "₹" + ",".join([*groups, tail])
+
+
 def gallery_stage(event: Event | None) -> str | None:
     """How far the photo gallery has got: shared with the client, or selection received."""
     if event is None:

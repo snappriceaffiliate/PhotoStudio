@@ -13,18 +13,27 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsStudioMember
+from apps.accounts.permissions import IsStudioMember, IsStudioOwner, require_verified_email
 from apps.audit.models import record
 from apps.billing import entitlements
 from apps.events.models import Event
 
-from .models import Booking, Function, Instalment, ReceiptCounter
-from .money import ORDER, SOON, gallery_stage, stage_of, summarise
+from .models import (
+    Booking,
+    Function,
+    Instalment,
+    PaymentReminder,
+    PaymentSettings,
+    ReceiptCounter,
+)
+from .money import ORDER, SOON, gallery_stage, rupees, stage_of, summarise
+from .reminders import due_asks, make_ask, mark
 from .serializers import (
     BookingSerializer,
     FunctionSerializer,
     InstalmentSerializer,
     PaymentSerializer,
+    PaymentSettingsSerializer,
 )
 
 Stage = Booking.Stage
@@ -37,21 +46,11 @@ class SeesPayments(IsStudioMember):
         return super().has_permission(request, view) and request.user.sees_payments
 
 
-def rupees(amount: int) -> str:
-    """12,34,567 grouping, as amounts are written in India."""
-    head, tail = str(amount)[:-3], str(amount)[-3:]
-    groups = []
-    while head:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    return "₹" + ",".join([*groups, tail])
-
-
 def bookings(request):
     return (
         Booking.objects.for_studio(request.studio_id)
         .select_related("event", "event__submission")
-        .prefetch_related("functions", "instalments", "payments")
+        .prefetch_related("functions", "instalments", "payments", "reminders")
     )
 
 
@@ -92,8 +91,20 @@ def data(request, booking: Booking, full: bool = True) -> dict:
             "email": booking.email,
             "notes": booking.notes,
             "payments": PaymentSerializer(booking.payments.all(), many=True).data if sees else None,
+            "reminders": reminder_state(booking) if sees else None,
         }
     return out
+
+
+def reminder_state(booking: Booking) -> dict:
+    ask = make_ask(booking, timezone.localdate())
+    return {
+        "paused": booking.reminders_paused,
+        "ask": ask.data() if ask else None,
+        "sent": [
+            {"id": r.pk, "channel": r.channel, "at": r.created_at} for r in booking.reminders.all()
+        ][:5],
+    }
 
 
 def overview(request, rows: list[dict]) -> dict:
@@ -140,8 +151,12 @@ class BookingsView(APIView):
     permission_classes = [IsStudioMember]
 
     def get(self, request):
-        rows = [data(request, b, full=False) for b in bookings(request)]
-        return Response({"overview": overview(request, rows), "results": rows})
+        found = list(bookings(request))
+        rows = [data(request, b, full=False) for b in found]
+        top = overview(request, rows)
+        if top["money"]:
+            top["money"]["reminders_due"] = len(due_asks(found, timezone.localdate()))
+        return Response({"overview": top, "results": rows})
 
     def post(self, request):
         entitlements.require_can_work(request.studio_id)
@@ -382,3 +397,93 @@ class BookingEventView(APIView):
         booking.event = None
         booking.save(update_fields=["event", "updated_at"])
         return Response(data(request, get_booking(request, pk)))
+
+
+class PaymentRemindersView(APIView):
+    """GET: clients to ask for a payment now, with the studio's UPI ID for the message."""
+
+    permission_classes = [SeesPayments]
+
+    def get(self, request):
+        asks = due_asks(bookings(request), timezone.localdate())
+        return Response(
+            {
+                "upi_id": PaymentSettings.for_studio(request.studio_id).upi_id,
+                "results": [
+                    {
+                        "id": a.booking.pk,
+                        "client_name": a.booking.client_name,
+                        "phone": a.booking.phone,
+                        **a.data(),
+                    }
+                    for a in asks
+                ],
+            }
+        )
+
+
+class BookingRemindedView(APIView):
+    """POST {channel: whatsapp or skipped}: the studio sent, or skipped, this reminder.
+    PATCH {paused}: stop or restart reminders for this client."""
+
+    permission_classes = [SeesPayments]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        booking = lock_booking(request, pk)
+        channel = request.data.get("channel")
+        if channel not in (PaymentReminder.Channel.WHATSAPP, PaymentReminder.Channel.SKIPPED):
+            raise ValidationError({"channel": ["Choose whatsapp or skipped."]})
+        mark(booking, channel, timezone.localdate())
+        record(request, f"payment.reminder_{channel}", detail=booking.client_name)
+        return Response(data(request, get_booking(request, pk)))
+
+    @transaction.atomic
+    def patch(self, request, pk):
+        booking = lock_booking(request, pk)
+        paused = request.data.get("paused")
+        if not isinstance(paused, bool):
+            raise ValidationError({"paused": ["Send true or false."]})
+        if paused != booking.reminders_paused:
+            Booking.objects.filter(pk=pk).update(reminders_paused=paused)
+            record(
+                request,
+                "payment.reminders_paused" if paused else "payment.reminders_on",
+                detail=booking.client_name,
+            )
+        return Response(data(request, get_booking(request, pk)))
+
+
+class PaymentSettingsView(APIView):
+    """The studio's UPI ID and automatic reminder emails. Anyone who sees payments may read
+    it; only the owner may change it, because clients send money to that UPI ID."""
+
+    def get_permissions(self):
+        return [IsStudioOwner() if self.request.method == "PATCH" else SeesPayments()]
+
+    def _data(self, request, row):
+        limits = entitlements.limits_for(request.studio_id)
+        return {
+            "upi_id": row.upi_id,
+            "email_clients": row.email_clients,
+            "email_allowed": limits.payment_reminders,
+        }
+
+    def get(self, request):
+        return Response(self._data(request, PaymentSettings.for_studio(request.studio_id)))
+
+    @transaction.atomic
+    def patch(self, request):
+        row = PaymentSettings.for_studio(request.studio_id)
+        before = (row.upi_id, row.email_clients)
+        form = PaymentSettingsSerializer(row, data=request.data, partial=True)
+        form.is_valid(raise_exception=True)
+        if form.validated_data.get("email_clients") and not row.email_clients:
+            require_verified_email(request.user)
+            entitlements.require_payment_reminders(request.studio_id)
+        row = form.save()
+        if row.upi_id != before[0]:
+            record(request, "studio.upi_id", detail=row.upi_id or "removed")
+        if row.email_clients != before[1]:
+            record(request, "studio.payment_emails", detail="on" if row.email_clients else "off")
+        return Response(self._data(request, row))

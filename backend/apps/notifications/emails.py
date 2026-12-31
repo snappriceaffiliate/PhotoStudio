@@ -19,6 +19,7 @@ class EmailBody(str):
     """The plain-text body of an email, with its HTML version on `.html`."""
 
     html: str | None = None
+    reply_to: str = ""
 
 
 def _compose(
@@ -74,10 +75,12 @@ def _compose(
 
 def _queue(to: str, subject: str, body: str) -> None:
     html = getattr(body, "html", None)
+    reply_to = getattr(body, "reply_to", "")
+    extra = {"reply_to": reply_to} if reply_to else {}
     # Queue only after the surrounding transaction commits, so a rolled-back
     # signup never sends an email.
     transaction.on_commit(
-        lambda: send_email.defer(to=to, subject=subject, body=str(body), html=html)
+        lambda: send_email.defer(to=to, subject=subject, body=str(body), html=html, **extra)
     )
 
 
@@ -237,5 +240,67 @@ def staff_turned_off_email(owner, members, plan_name: str) -> None:
                 "Remove someone, then turn another person back on. "
                 "Nothing they did in the studio was deleted."
             ],
+        ),
+    )
+
+
+def _day(day) -> str:
+    return f"{day.day} {day:%B %Y}"
+
+
+def payment_reminder_email(booking, ask, upi_id: str) -> None:
+    """Ask a client for a payment, in the studio's name. Replies go to the studio."""
+    from apps.bookings.money import rupees
+
+    studio = booking.studio
+    late = ask.overdue > 0
+    subject = f"Payment reminder from {studio.name}"
+    details = []
+    if upi_id:
+        details.append(("UPI ID", upi_id))
+    if studio.phone:
+        details.append(("Phone", f"+{studio.phone}"))
+    if studio.contact_email:
+        details.append(("Email", studio.contact_email))
+    body = _compose(
+        subject,
+        eyebrow=studio.name,
+        heading=f"{rupees(ask.amount)} {'is due' if late else 'is due soon'}",
+        greeting=f"Hello {booking.client_name},",
+        paragraphs=[f"This is a gentle reminder from {studio.name} about your booking."],
+        items=[
+            (rupees(line.amount), f"{'was' if line.overdue else 'is'} due on {_day(line.due_on)}")
+            for line in ask.lines
+        ],
+        details=details,
+        after=[f"Please pay {studio.name} directly. PickSnap does not collect this payment."],
+        note=f"If you have already paid, please let {studio.name} know and ignore this email.",
+    )
+    body.reply_to = studio.contact_email
+    _queue(booking.email, subject, body)
+
+
+def payment_reminders_due_email(owner, asks) -> None:
+    """Tell a studio owner which clients to remind on WhatsApp today."""
+    from apps.bookings.money import rupees
+
+    count = len(asks)
+    noun = "client" if count == 1 else "clients"
+    subject = f"{count} payment {'reminder' if count == 1 else 'reminders'} to send"
+    _queue(
+        owner.email,
+        subject,
+        _compose(
+            subject,
+            eyebrow="Payments",
+            heading=subject,
+            greeting=f"Hello {owner.full_name},",
+            paragraphs=[f"Payments are due from {count} {noun}:"],
+            items=[
+                (a.booking.client_name, f"{rupees(a.amount)}{', overdue' if a.overdue else ''}")
+                for a in asks
+            ],
+            button=("Send reminders on WhatsApp", f"{settings.APP_URL}/reminders"),
+            after=["Each reminder takes one tap."],
         ),
     )

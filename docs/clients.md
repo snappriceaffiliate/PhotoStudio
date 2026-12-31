@@ -12,4 +12,18 @@ One booking per wedding or shoot, at `/clients`. Code: `backend/apps/bookings`, 
   (`User.can_see_payments`). The API leaves the amounts out; hiding is not done in the browser.
 - Receipts are payment receipts, not GST invoices.
 
-Not built yet: automatic payment reminders, public studio profiles, the studio community.
+## Payment reminders
+
+Rules: `backend/apps/bookings/reminders.py`; daily job: `tasks.py` (10:15 in India).
+
+- Due 3 days before a payment's date, on the day, and 3 and 7 days after. Everything owed goes
+  in one message. Sending, skipping or emailing a step marks it done (`PaymentReminder`).
+- **Client emails are off** until the owner turns them on in Settings, Payments. They need a
+  confirmed owner email and a plan with `payment_reminders` (Studio, Pro and the trial).
+- The job emails only steps reached today or yesterday, so old dues never go out in a burst.
+  At most 50 client emails a day per studio. Replies go to the studio's contact email.
+- WhatsApp is one tap from the studio's own number. Fully automatic WhatsApp needs a Meta
+  Business account and approved templates.
+- Only the owner can change the UPI ID, and each change is in the audit log.
+
+Not built yet: automatic WhatsApp, public studio profiles, the studio community.

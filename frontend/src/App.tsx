@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ThemePage } from './pages/ThemePage';
 import { ClientPage } from './clients/ClientPage';
 import { ClientsPage } from './clients/ClientsPage';
+import { PaymentSettingsPage } from './clients/PaymentSettingsPage';
 import { ReceiptPage } from './clients/ReceiptPage';
 import { EventsPage, StaffPage } from './pages/StudioPages';
 
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/settings" element={<SettingsPage />}>
           <Route index element={<Navigate to="profile" replace />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="payments" element={<PaymentSettingsPage />} />
           <Route path="theme" element={<ThemePage />} />
         </Route>
         {/* Older addresses */}

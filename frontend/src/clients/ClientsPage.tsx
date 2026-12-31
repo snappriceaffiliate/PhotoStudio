@@ -148,6 +148,12 @@ function Ahead({ overview, onOverdue }: { overview: Overview; onOverdue: () => v
                 )}
               </dd>
             </div>
+            {!!money.reminders_due && (
+              <div>
+                <dt>Reminders to send</dt>
+                <dd><Link to="/reminders">{money.reminders_due} {money.reminders_due === 1 ? 'client' : 'clients'}</Link></dd>
+              </div>
+            )}
             <div><dt>Due in {money.due_soon_days} days</dt><dd>{rupees(money.due_soon)}</dd></div>
           </dl>
         </div>

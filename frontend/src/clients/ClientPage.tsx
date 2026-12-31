@@ -9,6 +9,7 @@ import { formatPhone, whatsappLink } from '../share/whatsapp';
 import { asDay, stageLabel, STAGES, type Client, type Stage } from './bookings';
 import { BookingForm } from './BookingForm';
 import { MoneyPanel } from './MoneyPanel';
+import { ReminderPanel } from './ReminderPanel';
 
 export function ClientPage() {
   const { clientId } = useParams();
@@ -151,6 +152,9 @@ export function ClientPage() {
               ))}
             </ul>
           </section>
+          {client.reminders && !!client.money?.balance && !['enquiry', 'cancelled'].includes(client.stage) && (
+            <ReminderPanel client={client} reminders={client.reminders} onChange={setClient} />
+          )}
           <EventPanel client={client} run={run} />
           <section className="panel" aria-labelledby="contact-title">
             <h2 id="contact-title">Contact and notes</h2>

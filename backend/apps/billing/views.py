@@ -39,6 +39,7 @@ def _plan_data(plan: Plan) -> dict:
         "max_photos_per_event": plan.max_photos_per_event,
         "max_staff": plan.max_staff,
         "custom_theme": plan.custom_branding,
+        "payment_reminders": plan.payment_reminders,
         "available": bool(plan.razorpay_plan_id) and razorpay.configured(),
     }
 
@@ -59,6 +60,7 @@ class PublicPlansView(APIView):
                     "max_photos_per_event": trial.max_photos_per_event,
                     "max_staff": trial.max_staff,
                     "custom_theme": trial.custom_branding,
+                    "payment_reminders": True,
                 },
                 "plans": [
                     {k: v for k, v in _plan_data(p).items() if k != "available"}
