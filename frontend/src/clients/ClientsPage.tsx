@@ -37,6 +37,7 @@ export function ClientsPage() {
   useEffect(load, [load]);
 
   const rows = data?.results ?? [];
+  const fromPage = rows.filter((c) => c.stage === 'enquiry' && c.source === 'page').length;
   const current = FILTERS.find((f) => f.key === filter)!;
   const words = search.trim().toLowerCase();
   const digits = words.replace(/\D/g, '');
@@ -66,6 +67,12 @@ export function ClientsPage() {
       {data && rows.length > 0 && (
         <>
           <Ahead overview={data.overview} onOverdue={() => { setSearch(''); setFilter('overdue'); }} />
+          {fromPage > 0 && filter !== 'enquiry' && (
+            <p className="page-enquiries" role="status">
+              {fromPage} {fromPage === 1 ? 'enquiry' : 'enquiries'} from your public page.{' '}
+              <button type="button" className="link" onClick={() => { setSearch(''); setFilter('enquiry'); }}>See {fromPage === 1 ? 'it' : 'them'}</button>
+            </p>
+          )}
           <div className="client-tools">
             <div className="tabs filter-tabs" role="tablist" aria-label="Show clients">
               {FILTERS.map((f) => ({ ...f, count: rows.filter(f.test).length }))
@@ -177,6 +184,7 @@ function Row({ client: c }: { client: ClientRow }) {
         <h3><Link className="card-link" to={`/clients/${c.id}`}>{c.client_name}</Link></h3>
         <p className="muted">
           {f ? `${f.name}${f.venue ? ` at ${f.venue}` : ''}${more > 0 ? `, and ${more} more` : ''}` : c.package || 'No functions added'}
+          {c.source === 'page' && c.stage === 'enquiry' && <span className="from-page">From your page</span>}
         </p>
       </div>
       <StageChip stage={c.stage} />

@@ -56,6 +56,8 @@ export interface Payment {
 /** A row on the Clients page. `money` is null for staff who may not see payments. */
 export interface ClientRow {
   id: string;
+  /** "page": the client filled in the form on the studio's public page. */
+  source?: 'studio' | 'page';
   client_name: string;
   phone: string;
   package: string;

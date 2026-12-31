@@ -274,6 +274,7 @@ export function HomePage() {
                       <li>{p.max_active_events === null ? 'Unlimited active events' : `${p.max_active_events} active events`}</li>
                       <li>Up to {p.max_photos_per_event.toLocaleString('en-IN')} photos per event</li>
                       <li>{p.max_staff} {p.max_staff === 1 ? 'person' : 'people'} in your studio</li>
+                      <li>Your public page with enquiries</li>
                       {p.payment_reminders && <li>Automatic payment reminder emails</li>}
                       <li>{p.custom_theme ? 'Your own logo and colours in galleries' : 'The standard PickSnap gallery'}</li>
                     </ul>

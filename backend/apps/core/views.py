@@ -52,6 +52,12 @@ def spa(request):
         raise Http404("The React app is served by Vite in development: open port 5173.")
     if request.path.startswith("/gallery"):
         response = HttpResponse(gallery_preview(index.read_text()), content_type="text/html")
+    elif request.path.startswith("/s/"):
+        from apps.showcase.views import link_preview
+
+        html, live = link_preview(index.read_text(), request.path)
+        # A page that is not live still opens the app, which shows its owner a draft.
+        response = HttpResponse(html, content_type="text/html", status=200 if live else 404)
     else:
         response = FileResponse(index.open("rb"), content_type="text/html")
     response["Cache-Control"] = "no-cache"

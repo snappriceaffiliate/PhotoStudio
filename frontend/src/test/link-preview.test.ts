@@ -5,6 +5,8 @@ import html from '../../index.html?raw';
 // (GALLERY_PREVIEW in backend/apps/core/views.py). If you change one here, change it there.
 const SWAPPED = [
   'PickSnap: client photo selection for wedding studios',
+  // This one is swapped only on a studio's public page (link_preview in backend/apps/showcase/views.py).
+  'Share every wedding as a private gallery your couple opens on WhatsApp. They and their family pick their favourite photos; you get the final list, ready to edit.',
   'Share every wedding as a private gallery your couple opens on WhatsApp. They pick their favourites; you get the final list.',
   '/static/og-image.png',
   'content="image/png"',

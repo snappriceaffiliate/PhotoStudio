@@ -1,0 +1,53 @@
+/* A studio's public page. The photos carry it; the studio's own colour marks what to press. */
+.sp { background: var(--paper); color: var(--ink); overflow-x: clip; }
+.sp main { max-width: none; margin: 0; padding: 0; }
+.sp-draft { margin: 0; padding: 12px 24px; background: var(--warn-soft); text-align: center; font-size: 15px; }
+
+.sp-cover { position: relative; display: grid; align-items: end; min-height: min(86svh, 820px); background: var(--ink); color: #fff; overflow: hidden; }
+.sp-cover.empty-cover { min-height: 420px; }
+.sp-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.sp-cover > img + .sp-cover-words { background: linear-gradient(transparent, rgba(14, 10, 8, 0.78) 62%); }
+.sp-cover-words { position: relative; padding: 160px clamp(20px, 5vw, 72px) clamp(28px, 5vw, 64px); }
+.sp-cover h1 { margin: 0; max-width: 14ch; font-size: clamp(44px, 9vw, 120px); line-height: 0.96; font-weight: 500; letter-spacing: -0.045em; color: #fff; overflow-wrap: break-word; }
+.sp-cover-words > p { margin: 16px 0 26px; max-width: 50ch; font-size: clamp(17px, 1.6vw, 21px); color: rgba(255, 255, 255, 0.9); }
+.sp-cover h1 + .button { margin-top: 26px; }
+.sp-cover .studio-logo { padding: 8px 12px; margin-bottom: 20px; border-radius: 10px; box-sizing: content-box; background: rgba(255, 255, 255, 0.94); }
+.sp-cover .studio-logo.on-dark { background: rgba(20, 18, 16, 0.72); }
+
+.sp-intro { display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px clamp(32px, 7vw, 120px); padding: clamp(48px, 8vw, 112px) clamp(20px, 5vw, 72px); }
+.sp-about { margin: 0; max-width: 34ch; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.35; letter-spacing: -0.02em; white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
+.sp-intro dl { margin: 0; display: grid; gap: 22px; align-content: start; }
+.sp-intro dl:first-child { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.sp-intro dt { font-size: 14px; color: var(--muted); }
+.sp-intro dd { margin: 4px 0 0; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+.sp-intro .sp-price { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Rows of equal height that keep every photo's own shape: each grows by its width-to-height ratio. */
+.sp-photos { list-style: none; margin: 0; padding: 0 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sp-photos li { flex: var(--ratio) 1 calc(var(--ratio) * 330px); max-width: calc(var(--ratio) * 620px); background: var(--primary-soft); }
+.sp-photos img { display: block; width: 100%; height: auto; }
+
+.sp-enquire { display: grid; grid-template-columns: 1fr 1.25fr; gap: 36px clamp(32px, 7vw, 120px); padding: clamp(56px, 8vw, 112px) clamp(20px, 5vw, 72px); scroll-margin-top: 0; }
+.sp-enquire h2 { margin: 0 0 12px; font-size: clamp(34px, 4.6vw, 60px); line-height: 1.02; font-weight: 500; letter-spacing: -0.04em; }
+.sp-enquire > div > p { font-size: 18px; color: var(--muted); max-width: 40ch; margin: 0 0 22px; }
+.sp-phone { display: inline-block; margin: 12px 0 0 18px; color: var(--ink); }
+.sp-enquire .row { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.sp-enquire textarea { width: 100%; }
+.sp-hidden { position: absolute; left: -9999px; }
+.sp-sent { align-self: start; padding: 32px; border-radius: 22px; background: var(--good-soft); }
+.sp-sent h3 { margin: 0 0 6px; font-size: 24px; }
+.sp-sent p { margin: 0; }
+
+.sp-foot { padding: 28px 24px; text-align: center; border-top: 1px solid var(--line); font-size: 14px; }
+.sp-foot a { color: var(--muted); }
+.sp-bar { display: none; }
+
+@media (max-width: 820px) {
+  .sp-intro, .sp-enquire { grid-template-columns: 1fr; }
+  .sp-photos { gap: 4px; padding: 0 4px; }
+  .sp-photos li { flex-basis: calc(var(--ratio) * 190px); }
+  .sp-phone { margin-left: 0; display: block; }
+  .sp-bar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .sp-bar .button { flex: 1; text-align: center; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) { html:has(.sp) { scroll-behavior: smooth; } }

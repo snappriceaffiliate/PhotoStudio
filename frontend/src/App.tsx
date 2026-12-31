@@ -16,12 +16,15 @@ import { ClientPage } from './clients/ClientPage';
 import { ClientsPage } from './clients/ClientsPage';
 import { PaymentSettingsPage } from './clients/PaymentSettingsPage';
 import { ReceiptPage } from './clients/ReceiptPage';
+import { PageEditor } from './studio-page/PageEditor';
 import { EventsPage, StaffPage } from './pages/StudioPages';
 
 // The Sprint 0 spike page is only bundled into development builds.
 const SpikePage = import.meta.env.DEV ? lazy(() => import('./spike/SpikePage')) : null;
 // The public home page is only loaded by visitors who are not logged in.
 const HomePage = lazy(() => import('./pages/HomePage'));
+// A studio's public page, for couples.
+const PublicStudioPage = lazy(() => import('./studio-page/PublicStudioPage'));
 
 export default function App() {
   return (
@@ -33,6 +36,7 @@ export default function App() {
       <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/s/:slug" element={<Suspense fallback={<Loading />}><PublicStudioPage /></Suspense>} />
       <Route path="/gallery/login" element={<ClientLoginPage />} />
       <Route path="/gallery" element={<GalleryPage />} />
       <Route element={<StudioLayout />}>
@@ -48,6 +52,7 @@ export default function App() {
         <Route path="/settings" element={<SettingsPage />}>
           <Route index element={<Navigate to="profile" replace />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="page" element={<PageEditor />} />
           <Route path="payments" element={<PaymentSettingsPage />} />
           <Route path="theme" element={<ThemePage />} />
         </Route>

@@ -65,7 +65,7 @@ function StudioForm({ initial, editable, onSaved }: { initial: Profile; editable
 
   return (
     <SettingsSection split icon="studio" title="Studio profile" description={editable
-      ? 'Clients see your WhatsApp number, email, city, website and Instagram at the bottom of their gallery. Your street address and PIN code stay private.'
+      ? 'Clients see your WhatsApp number, email, city, website and Instagram at the bottom of their gallery and on your public page. Your street address and PIN code stay private.'
       : 'Only the studio owner can change these details.'}>
       <form onSubmit={onSubmit} noValidate>
         <FormMessage error={error} success={saved} />

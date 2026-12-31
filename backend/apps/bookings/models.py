@@ -25,6 +25,10 @@ class Booking(TenantModel):
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
+    class Source(models.TextChoices):
+        STUDIO = "studio", "Added by the studio"
+        PAGE = "page", "Enquiry from the public page"
+
     client_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=16, blank=True, help_text="Digits with country code.")
     other_phone = models.CharField(max_length=16, blank=True)
@@ -38,6 +42,7 @@ class Booking(TenantModel):
         "events.Event", null=True, blank=True, on_delete=models.SET_NULL, related_name="booking"
     )
     reminders_paused = models.BooleanField(default=False)
+    source = models.CharField(max_length=6, choices=Source.choices, default=Source.STUDIO)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

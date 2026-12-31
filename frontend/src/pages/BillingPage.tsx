@@ -249,6 +249,7 @@ export function BillingPage() {
                 <li>{p.max_active_events === null ? 'Unlimited active events' : `${p.max_active_events} active events`}</li>
                 <li>Up to {p.max_photos_per_event.toLocaleString('en-IN')} photos per event</li>
                 <li>{p.max_staff} {p.max_staff === 1 ? 'person' : 'people'}</li>
+                <li>Your public page with enquiries</li>
                 {p.payment_reminders && <li>Automatic payment reminder emails</li>}
                 {p.custom_theme && <li>Your own theme and logo in client galleries</li>}
               </ul>

@@ -26,4 +26,20 @@ Rules: `backend/apps/bookings/reminders.py`; daily job: `tasks.py` (10:15 in Ind
   Business account and approved templates.
 - Only the owner can change the UPI ID, and each change is in the audit log.
 
-Not built yet: automatic WhatsApp, public studio profiles, the studio community.
+## Public studio page
+
+Code: `backend/apps/showcase/` and `frontend/src/studio-page/`. Address: `/s/<slug>`.
+
+- A draft until the owner publishes it (Settings, Public page). Publishing needs one photo, a
+  confirmed email and a running plan. When the plan lapses or the studio is made inactive,
+  visitors get "not available".
+- Every plan has it. The logo and colour show only on plans with a custom theme.
+- Photos: up to 20, stored as WebP with a 1200x630 JPEG beside each for link previews.
+  `/api/v1/public/studios/<slug>/preview.jpg` is the lasting address WhatsApp reads.
+- An enquiry becomes a client at the Enquiry stage (`Booking.source = "page"`) and is emailed to
+  the owner. Limits: 20 an hour per internet address, 40 a day per studio, and a hidden box that
+  catches programs.
+- The street address, PIN code and contact email are never sent to visitors.
+- To take a page down as platform staff, make the studio inactive in the admin.
+
+Not built yet: automatic WhatsApp, the studio community.

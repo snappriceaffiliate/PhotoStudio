@@ -304,3 +304,32 @@ def payment_reminders_due_email(owner, asks) -> None:
             after=["Each reminder takes one tap."],
         ),
     )
+
+
+def enquiry_email(owner, booking, occasion, date, venue) -> None:
+    """Tell a studio owner that someone filled in the form on their public page."""
+    subject = f"New enquiry from {booking.client_name}"
+    details = [("WhatsApp", f"+{booking.phone}")]
+    if booking.email:
+        details.append(("Email", booking.email))
+    if occasion:
+        details.append(("For", occasion))
+    if date:
+        details.append(("Date", f"{date.day} {date:%B %Y}"))
+    if venue:
+        details.append(("Place", venue))
+    body = _compose(
+        subject,
+        eyebrow="Your public page",
+        heading=subject,
+        greeting=f"Hello {owner.full_name},",
+        paragraphs=[
+            f"{booking.client_name} would like to know if you are free.",
+            *([f"They wrote: {booking.notes}"] if booking.notes else []),
+        ],
+        details=details,
+        button=("Open the enquiry", f"{settings.APP_URL}/clients/{booking.pk}"),
+        note="Couples often ask several studios. A quick reply helps.",
+    )
+    body.reply_to = booking.email
+    _queue(owner.email, subject, body)

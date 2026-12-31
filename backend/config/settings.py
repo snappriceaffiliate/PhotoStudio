@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.photos",
     "apps.clients",
     "apps.bookings",
+    "apps.showcase",
     "apps.audit",
     "apps.billing",
     "apps.notifications",
@@ -187,6 +188,8 @@ REST_FRAMEWORK = {
             "password_reset_account": (5, "hour"),
             "password_reset_ip": (20, "hour"),
             "password_change": (10, "hour"),
+            # Many Indian phones share one address, so this only stops obvious floods.
+            "enquiry_ip": (20, "hour"),
         }.items()
     },
     # Hosting platforms add one proxy hop; the client IP is the last X-Forwarded-For entry.

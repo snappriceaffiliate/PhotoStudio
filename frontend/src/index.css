@@ -965,3 +965,18 @@ textarea.text { min-height: 90px; resize: vertical; }
 .reminder h3 { margin: 0 0 2px; font-size: 18px; }
 .reminder-none { padding: 16px 0; border-top: 1px solid var(--line); }
 .ahead-money dd a { color: #fff; }
+
+/* ---------- Public page editor ---------- */
+.page-status { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
+.page-status h2, .page-status p { margin: 0 0 4px; }
+.page-status.is-live { background: var(--good-soft); border-color: transparent; }
+.page-photos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.page-photos li { position: relative; }
+.page-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--primary-soft); }
+.page-cover-label { position: absolute; left: 8px; top: 8px; padding: 3px 10px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; }
+.page-photo-tools { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 8px; font-size: 14px; }
+.page-photo-tools .secondary { min-height: 36px; min-width: 40px; padding: 4px 10px; }
+.page-services { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 16px; margin-bottom: 12px; }
+.page-services legend { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.page-enquiries { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--r); background: var(--good-soft); }
+.from-page { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-size: 13px; font-weight: 600; }

@@ -158,6 +158,7 @@ export function ClientPage() {
           <EventPanel client={client} run={run} />
           <section className="panel" aria-labelledby="contact-title">
             <h2 id="contact-title">Contact and notes</h2>
+            {client.source === 'page' && <p className="muted">Sent an enquiry from your public page.</p>}
             <ul className="plain-list">
               {[client.phone, client.other_phone].filter(Boolean).map((p) => <li key={p}><a href={`tel:+${p}`}>{formatPhone(p)}</a></li>)}
               {client.email && <li><a href={`mailto:${client.email}`}>{client.email}</a></li>}

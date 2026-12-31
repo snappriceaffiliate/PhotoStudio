@@ -83,6 +83,7 @@ def data(request, booking: Booking, full: bool = True) -> dict:
         "functions": FunctionSerializer(booking.functions.all(), many=True).data,
         "event": {"id": event.pk, "title": event.title, "status": event.status} if event else None,
         "money": summarise(booking, timezone.localdate()) if sees else None,
+        "source": booking.source,
         "created_at": booking.created_at,
     }
     if full:
